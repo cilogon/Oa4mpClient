@@ -22,8 +22,17 @@
 # @since         Oa4mpClient v8.0.0
 # @license       Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
 
+msgid "controller.Oa4mpAccessControls"
+msgstr "{0,plural,=1{Editor Group} other{Editors}}"
+
+msgid "controller.Oa4mpAccessTokens"
+msgstr "{0,plural,=1{Access Token} other{Access Token}}"
+
 msgid "controller.Oa4mpAdminClients"
 msgstr "{0,plural,=1{OA4MP Admin Client} other{OA4MP Admin Clients}}"
+
+msgid "controller.Oa4mpAuthorizations"
+msgstr "{0,plural,=1{Authorization} other{Authorization}}"
 
 msgid "controller.Oa4mpCallbacks"
 msgstr "{0,plural,=1{Callback} other{Callbacks}}"
@@ -34,8 +43,35 @@ msgstr "{0,plural,=1{DynamoDB Default Configuration} other{DynamoDB Default Conf
 msgid "controller.Oa4mpNamedConfigs"
 msgstr "{0,plural,=1{Named Configuration} other{Named Configurations}}"
 
+msgid "controller.Oa4mpOidcClientScopes"
+msgstr "{0,plural,=1{Scope} other{Scopes}}"
+
 msgid "controller.Oa4mpOidcClients"
 msgstr "{0,plural,=1{OIDC Client} other{OIDC Clients}}"
+
+msgid "controller.Oa4mpRefreshTokens"
+msgstr "{0,plural,=1{Refresh Token} other{Refresh Token}}"
+
+msgid "error.Groups.in_use"
+msgstr "This group cannot be deleted while it is in use: {0}"
+
+msgid "error.Groups.in_use.authz"
+msgstr "Authorized User Group of OIDC client {0}"
+
+msgid "error.Groups.in_use.editor"
+msgstr "Editor group of OIDC client {0}"
+
+msgid "error.Groups.in_use.manage"
+msgstr "management group of OA4MP Admin Client {0}"
+
+msgid "error.Oa4mpAccessControls.edit.save"
+msgstr "The editor configuration was updated on the OA4MP server but could not be saved by Registry. The Registry and OA4MP server configurations for this client are now out of sync, and every further change to the client is blocked until they agree, including editing the editor configuration again. To bring them back into agreement, restore the editor configuration on the OA4MP server to the values Registry still holds."
+
+msgid "error.Oa4mpAccessTokens.edit.save"
+msgstr "The access token configuration was updated on the OA4MP server but could not be saved by Registry. The Registry and OA4MP server configurations for this client are now out of sync, and every further change to the client is blocked until they agree, including editing the access token configuration again. To bring them back into agreement, restore the access token configuration on the OA4MP server to the values Registry still holds."
+
+msgid "error.Oa4mpAccessTokens.public_client"
+msgstr "JWT Format cannot be set for this client. Public clients cannot have a custom configuration, so this setting cannot be used."
 
 msgid "error.Oa4mpAdminClients.clone"
 msgstr "An OA4MP Admin Client is not cloned: the copy would manage the same OA4MP clients as the original"
@@ -48,6 +84,12 @@ msgstr "{0,plural,=1{This OA4MP Admin Client still manages 1 OIDC client. Delete
 
 msgid "error.Oa4mpAdminClients.delete.server"
 msgstr "An OA4MP Admin Client is deleted from its own page, not from the Servers page"
+
+msgid "error.Oa4mpAuthorizations.edit.save"
+msgstr "The authorization configuration was updated on the OA4MP server but could not be saved by Registry. The Registry and OA4MP server configurations for this client are now out of sync, and every further change to the client is blocked until they agree, including editing the authorization configuration again. To bring them back into agreement, restore the authorization configuration on the OA4MP server to the values Registry still holds."
+
+msgid "error.Oa4mpAuthorizations.public_client"
+msgstr "Authorization settings cannot be set for this client. Public clients cannot have a custom configuration, so these settings cannot be used."
 
 msgid "error.Oa4mpCallbacks.add.save"
 msgstr "The callback was added to the OA4MP server but could not be saved by Registry. The Registry and OA4MP server configurations for this client are now out of sync, and every further change to the client is blocked until they agree, including adding the callback again. To bring them back into agreement, remove the callback from the OA4MP server."
@@ -85,6 +127,15 @@ msgstr "{0,plural,=1{1 OIDC client uses this Named Configuration, so it cannot b
 msgid "error.Oa4mpNamedConfigs.scopes"
 msgstr "{0} is not one of the standard scopes; enter it as an additional scope"
 
+msgid "error.Oa4mpOidcClientScopes.edit.save"
+msgstr "The scopes were updated on the OA4MP server but could not be saved by Registry. The Registry and OA4MP server configurations for this client are now out of sync, and every further change to the client is blocked until they agree, including editing the scopes again. To bring them back into agreement, restore the scopes on the OA4MP server to the values Registry still holds."
+
+msgid "error.Oa4mpOidcClientScopes.offered"
+msgstr "Choose only the scopes listed"
+
+msgid "error.Oa4mpOidcClientScopes.public_client"
+msgstr "Public clients may only use the openid scope, so the scopes of this client cannot be changed."
+
 msgid "error.Oa4mpOidcClients.add.save"
 msgstr "The client was created on the OA4MP server but could not be saved by Registry, so it exists only on the OA4MP server and does not appear in Registry. It must be removed from the OA4MP server by hand; adding the client again before then creates another one there. Please email help@cilogon.org for assistance."
 
@@ -118,6 +169,9 @@ msgstr "Another OIDC client of this Admin client already has this OA4MP client i
 msgid "error.Oa4mpOidcClients.verify_failed"
 msgstr "The Registry could not verify this client with the OAuth2 server. Please try again, and email help@cilogon.org if the problem persists."
 
+msgid "error.Oa4mpRefreshTokens.edit.save"
+msgstr "The refresh token configuration was updated on the OA4MP server but could not be saved by Registry. The Registry and OA4MP server configurations for this client are now out of sync, and every further change to the client is blocked until they agree, including editing the refresh token configuration again. To bring them back into agreement, restore the refresh token configuration on the OA4MP server to the values Registry still holds."
+
 msgid "error.Oa4mpRefreshTokens.token_lifetime.max"
 msgstr "Please supply a value less than one year ({0})"
 
@@ -127,11 +181,35 @@ msgstr "Please supply a value greater than or equal to zero"
 msgid "error.Oa4mpScopes.parent"
 msgstr "A scope belongs to exactly one OIDC client or Named Configuration"
 
+msgid "error.group.offered"
+msgstr "Choose one of the groups listed"
+
 msgid "error.one_per_parent"
 msgstr "This record already exists"
 
+msgid "error.tab.client"
+msgstr "No OIDC client was named"
+
+msgid "error.tab.other_client"
+msgstr "The form named a different OIDC client than the page it was sent from, so nothing was changed."
+
 msgid "error.url"
 msgstr "Please supply a valid http:// or https:// URL"
+
+msgid "field.Oa4mpAccessControls.group_id"
+msgstr "Editor Group"
+
+msgid "field.Oa4mpAccessControls.group_id.desc"
+msgstr "Group whose members may edit this OIDC client configuration. Default is CO admins and delegated client managers"
+
+msgid "field.Oa4mpAccessControls.group_id.empty"
+msgstr "-- Select Group (or leave for no group) --"
+
+msgid "field.Oa4mpAccessTokens.is_jwt"
+msgstr "JWT Format"
+
+msgid "field.Oa4mpAccessTokens.is_jwt.desc"
+msgstr "Whether access tokens should be issued in JWT format"
 
 msgid "field.Oa4mpAdminClients.admin_identifier"
 msgstr "Admin ID"
@@ -189,6 +267,39 @@ msgstr "Server URL"
 
 msgid "field.Oa4mpAdminClients.serverurl.desc"
 msgstr "OA4MP server URL (e.g. https://cilogon.org/oauth2/oidc-cm)"
+
+msgid "field.Oa4mpAuthorizations.authz_group_id"
+msgstr "Authorized User Group"
+
+msgid "field.Oa4mpAuthorizations.authz_group_id.desc"
+msgstr "Members of this group may access this client"
+
+msgid "field.Oa4mpAuthorizations.authz_group_id.empty"
+msgstr "-- Select Group (or leave for no group) --"
+
+msgid "field.Oa4mpAuthorizations.authz_group_redirect_url"
+msgstr "Group authorization Redirect URL"
+
+msgid "field.Oa4mpAuthorizations.authz_group_redirect_url.desc"
+msgstr "URL to redirect users to when they are not members of the authorization group to use this client. If not set the client receives a standard protocol error message. Cleared when no group is chosen."
+
+msgid "field.Oa4mpAuthorizations.no_record_redirect_url"
+msgstr "No Record Redirect URL"
+
+msgid "field.Oa4mpAuthorizations.no_record_redirect_url.desc"
+msgstr "URL to redirect users to when they have no record, checked before the other redirects. Applies only when Authorized User Group or Require Active Status is set. No record means: never enrolled; invited, or with a pending, confirmed, or unconfirmed enrollment; petition denied or declined; marked duplicate or deleted; or logging in with an identity not linked to their CO Person record. Choose a page that suits all of them. If not set, these users get the other redirects or a standard protocol error message."
+
+msgid "field.Oa4mpAuthorizations.require_active"
+msgstr "Require Active Status"
+
+msgid "field.Oa4mpAuthorizations.require_active.desc"
+msgstr "User record must have active status to access this client"
+
+msgid "field.Oa4mpAuthorizations.require_active_redirect_url"
+msgstr "Active Status Redirect URL"
+
+msgid "field.Oa4mpAuthorizations.require_active_redirect_url.desc"
+msgstr "URL to redirect users to when they do not have active status. If not set the client receives a standard protocol error message. Cleared when Require Active Status is off."
 
 msgid "field.Oa4mpCallbacks.url"
 msgstr "URL"
@@ -280,6 +391,12 @@ msgstr "Scopes"
 msgid "field.Oa4mpNamedConfigs.scopes.desc"
 msgstr "Scopes the client must request; these will be displayed to administrators but will not be editable. The openid scope is always included"
 
+msgid "field.Oa4mpOidcClientScopes.scopes"
+msgstr "Scopes"
+
+msgid "field.Oa4mpOidcClientScopes.scopes.desc"
+msgstr "openid is always included. Information on scopes: https://www.cilogon.org/oidc"
+
 msgid "field.Oa4mpOidcClients.home_url"
 msgstr "Home URL"
 
@@ -328,6 +445,12 @@ msgstr "Leave blank for no refresh tokens. The lifetime of refresh tokens in sec
 msgid "field.Oa4mpOidcClients.secret"
 msgstr "Client Secret"
 
+msgid "field.Oa4mpRefreshTokens.token_lifetime"
+msgstr "Token Lifetime"
+
+msgid "field.Oa4mpRefreshTokens.token_lifetime.desc"
+msgstr "The lifetime of refresh tokens in seconds (maximum 31536000 seconds, or one year). Zero issues no refresh tokens."
+
 msgid "information.Oa4mpAdminClients.configured"
 msgstr "This OA4MP Admin Client is configured and is offered when an OIDC client is added"
 
@@ -336,6 +459,9 @@ msgstr "This OA4MP Admin Client is not configured: it needs a Server URL, an Adm
 
 msgid "information.Oa4mpNamedConfigs.no_auto_update"
 msgstr "Editing the Named Configuration does NOT cause the cfg for any client to be automatically updated. You must edit and re-save any client that uses the Named Configuration you just edited."
+
+msgid "information.Oa4mpOidcClientScopes.public_client"
+msgstr "Public clients may only use the openid scope"
 
 msgid "information.Oa4mpOidcClients.created.public"
 msgstr "This is a public OIDC client and therefore it has no client secret."
@@ -346,8 +472,17 @@ msgstr "You MUST permanently record the client secret before continuing. The CIL
 msgid "information.Oa4mpOidcClients.created.title"
 msgstr "New OIDC Client"
 
+msgid "operation.Oa4mpAccessControls.index"
+msgstr "Editor configuration for {0}"
+
+msgid "operation.Oa4mpAccessTokens.index"
+msgstr "Access Token Configuration for {0}"
+
 msgid "operation.Oa4mpAdminClients.delegate"
 msgstr "Delegate Management"
+
+msgid "operation.Oa4mpAuthorizations.index"
+msgstr "Authorization Configuration for {0}"
 
 msgid "operation.Oa4mpCallbacks.add"
 msgstr "Add Callback for {0}"
@@ -358,6 +493,12 @@ msgstr "Edit Callback for {0}"
 msgid "operation.Oa4mpCallbacks.index"
 msgstr "Callbacks for {0}"
 
+msgid "operation.Oa4mpOidcClientScopes.index"
+msgstr "Edit Scopes for {0}"
+
+msgid "operation.Oa4mpRefreshTokens.index"
+msgstr "Refresh Token Configuration for {0}"
+
 msgid "operation.continue"
 msgstr "Continue"
 
@@ -367,6 +508,15 @@ msgstr "Copied"
 msgid "operation.copy"
 msgstr "Copy"
 
+msgid "result.Oa4mpAccessControls.saved"
+msgstr "Editor configuration updated"
+
+msgid "result.Oa4mpAccessTokens.saved"
+msgstr "Access Token Configuration Updated"
+
+msgid "result.Oa4mpAuthorizations.saved"
+msgstr "Authorization Configuration Updated"
+
 msgid "result.Oa4mpCallbacks.added"
 msgstr "Callback Added"
 
@@ -375,3 +525,9 @@ msgstr "Callback Deleted"
 
 msgid "result.Oa4mpCallbacks.updated"
 msgstr "Callback Updated"
+
+msgid "result.Oa4mpOidcClientScopes.saved"
+msgstr "Scopes Saved"
+
+msgid "result.Oa4mpRefreshTokens.saved"
+msgstr "Refresh Token Configuration Updated"

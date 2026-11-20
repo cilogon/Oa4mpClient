@@ -41,9 +41,11 @@ class Oa4mpAuthorizationsTable extends Table
 {
   use \App\Lib\Traits\CoLinkTrait;
   use \App\Lib\Traits\LabeledLogTrait;
+  use \App\Lib\Traits\PermissionsTrait;
   use \App\Lib\Traits\PrimaryLinkTrait;
   use \App\Lib\Traits\TableMetaTrait;
   use \App\Lib\Traits\ValidationTrait;
+  use \Oa4mpClient\Lib\Traits\ClientTabPermissionsTrait;
   use \Oa4mpClient\Lib\Traits\TrimsFieldsTrait;
 
   /**
@@ -71,6 +73,9 @@ class Oa4mpAuthorizationsTable extends Table
 
     $this->setPrimaryLink('Oa4mpClient.oa4mp_oidc_client_id');
     $this->setRequiresCO(true);
+
+    // Edited on a tab of the OIDC client, by whoever may manage the client.
+    $this->setClientTabPermissions();
 
     $this->setTrimmedFields([
       'authz_group_redirect_url',

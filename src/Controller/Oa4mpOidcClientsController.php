@@ -92,6 +92,8 @@ class Oa4mpOidcClientsController extends StandardPluginController
       $this->set('vv_bc_parent_obj', $obj);
       $this->set('vv_bc_parent_displayfield', $this->Oa4mpOidcClients->getDisplayField());
       $this->set('vv_bc_parent_primarykey', $this->Oa4mpOidcClients->getPrimaryKey());
+      // The tab bar leaves out the tabs a public client cannot use.
+      $this->set('vv_tab_public_client', (bool)$obj->get('public_client'));
     }
 
     $response = parent::beforeRender($event);

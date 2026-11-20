@@ -82,6 +82,8 @@ class Oa4mpCallbacksController extends StandardPluginController
       $this->set('vv_bc_parent_obj', $client);
       $this->set('vv_bc_parent_displayfield', $clients->getDisplayField());
       $this->set('vv_bc_parent_primarykey', $clients->getPrimaryKey());
+      // The tab bar leaves out the tabs a public client cannot use.
+      $this->set('vv_tab_public_client', (bool)$client->get('public_client'));
     }
 
     $response = parent::beforeRender($event);

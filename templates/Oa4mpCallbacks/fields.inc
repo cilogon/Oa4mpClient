@@ -35,13 +35,4 @@ $fields = [
   ],
 ];
 
-$subnav = [
-  'tabs' => [
-    'Oa4mpClient.Oa4mpOidcClients',
-    'Oa4mpClient.Oa4mpCallbacks',
-  ],
-  'action' => [
-    'Oa4mpClient.Oa4mpOidcClients' => ['edit', 'view'],
-    'Oa4mpClient.Oa4mpCallbacks' => ['index'],
-  ],
-];
+include __DIR__ . '/../Oa4mpOidcClients/tabs.inc';

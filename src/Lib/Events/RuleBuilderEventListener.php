@@ -42,15 +42,17 @@ use Oa4mpClient\Model\Table\Oa4mpAdminClientsTable;
  *
  * Registry 5.3.0 deletes an entry point only through its Server row, and its
  * soft delete ignores a refusal raised further down the cascade, so a rule on
- * the plugin's own tables would be discarded. The rule therefore sits on
- * core's Servers table, where every page and REST API delete checks it before
- * anything is deleted.
+ * the plugin's own tables would be discarded. The rules therefore sit on
+ * core's Servers and Groups tables, where every page and REST API delete
+ * checks them before anything is deleted.
  *
  * Known gap, accepted for now: core's StandardController::delete() skips all
  * rules when the posted form carries hard-delete=1, for any model, although
  * core added that flag for Person records. A hand-built request to
  * /servers/delete/<id> with that flag therefore removes an Admin client and
- * its OIDC client records without deleting the clients on OA4MP.
+ * its OIDC client records without deleting the clients on OA4MP, and one to
+ * /groups/delete/<id> removes a group an Admin client or OIDC client still
+ * uses.
  */
 class RuleBuilderEventListener implements EventListenerInterface
 {
@@ -77,7 +79,24 @@ class RuleBuilderEventListener implements EventListenerInterface
    */
   public function buildRules(EventInterface $event, RulesChecker $rules): void
   {
-    if ($event->getSubject()->getRegistryAlias() !== 'Servers') {
+    $alias = $event->getSubject()->getRegistryAlias();
+
+    if ($alias === 'Groups') {
+      // AR-Oa4mpAdminClient-4 A group an Admin client uses as its
+      // management group cannot be deleted. AR-Oa4mpAccessControl-2 A group
+      // an OIDC client uses as its Editor group cannot be deleted.
+      // AR-Oa4mpAuthorization-2 A group an OIDC client uses as its
+      // Authorized User Group cannot be deleted.
+      $rules->addDelete(
+        [$this, 'ruleGroupInUseDelete'],
+        'oa4mpGroupInUseDelete',
+        ['errorField' => 'id']
+      );
+
+      return;
+    }
+
+    if ($alias !== 'Servers') {
       return;
     }
 
@@ -127,5 +146,58 @@ class RuleBuilderEventListener implements EventListenerInterface
     }
 
     return true;
+  }
+
+  /**
+   * Application rule: a group may be deleted unless an Admin client uses it
+   * as its management group, or an OIDC client as its Editor group or
+   * Authorized User Group. The reason names each use.
+   *
+   * @param EntityInterface      $entity  The Group being deleted
+   * @param array<string, mixed> $options Delete options
+   * @return bool|string                  true, or the reason the delete is refused
+   */
+  public function ruleGroupInUseDelete(EntityInterface $entity, array $options): bool|string
+  {
+    $groupId = (int)$entity->get('id');
+    $uses = [];
+
+    $adminClients = $this->fetchTable('Oa4mpClient.Oa4mpAdminClients')->find()
+      ->contain(['Servers'])
+      ->where(['Oa4mpAdminClients.manage_group_id' => $groupId])
+      ->orderBy(['Oa4mpAdminClients.id' => 'ASC'])
+      ->all();
+
+    foreach ($adminClients as $adminClient) {
+      $uses[] = __d(
+        'oa4mp_client',
+        'error.Groups.in_use.manage',
+        [$adminClient->server->description ?? $adminClient->id]
+      );
+    }
+
+    $clientUses = [
+      'Oa4mpClient.Oa4mpAccessControls' => ['group_id', 'error.Groups.in_use.editor'],
+      'Oa4mpClient.Oa4mpAuthorizations' => ['authz_group_id', 'error.Groups.in_use.authz'],
+    ];
+
+    foreach ($clientUses as $tableAlias => [$column, $message]) {
+      $table = $this->fetchTable($tableAlias);
+      $rows = $table->find()
+        ->contain(['Oa4mpOidcClients'])
+        ->where([$table->aliasField($column) => $groupId])
+        ->orderBy([$table->aliasField('id') => 'ASC'])
+        ->all();
+
+      foreach ($rows as $row) {
+        $uses[] = __d('oa4mp_client', $message, [$row->oa4mp_oidc_client->name ?? $row->oa4mp_oidc_client_id]);
+      }
+    }
+
+    if (empty($uses)) {
+      return true;
+    }
+
+    return __d('oa4mp_client', 'error.Groups.in_use', [implode('; ', $uses)]);
   }
 }

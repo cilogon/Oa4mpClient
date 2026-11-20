@@ -203,8 +203,8 @@ trait OidcClientPagesTrait
   }
 
   /**
-   * POST a plugin form as a fresh request. The plugin's routes check no CSRF
-   * token.
+   * POST a form as a fresh request. Core's pages check a CSRF token; the
+   * plugin's routes, like core plugins' routes, do not.
    *
    * @param string               $url  URL
    * @param array<string, mixed> $data Form data
@@ -214,7 +214,7 @@ trait OidcClientPagesTrait
   {
     $this->freshRequest();
     $this->_securityToken = true;
-    $this->_csrfToken = false;
+    $this->_csrfToken = !str_starts_with($url, '/oa4mp-client/');
     $this->post($url, $data);
   }
 
