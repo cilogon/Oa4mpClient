@@ -29,10 +29,14 @@ declare(strict_types=1);
 
 namespace Oa4mpClient\Model\Table;
 
+use App\Controller\Component\RegistryAuthComponent;
 use Cake\Datasource\EntityInterface;
+use Cake\Http\ServerRequest;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
+use Oa4mpClient\Lib\Authz\RoleResolver;
 
 /**
  * Admin clients, the plugin's Server entry point. Every other plugin table
@@ -53,8 +57,35 @@ class Oa4mpAdminClientsTable extends Table
   use \App\Lib\Traits\LabeledLogTrait;
   use \App\Lib\Traits\PermissionsTrait;
   use \App\Lib\Traits\PrimaryLinkTrait;
+  use \App\Lib\Traits\QueryModificationTrait;
   use \App\Lib\Traits\TableMetaTrait;
   use \App\Lib\Traits\ValidationTrait;
+
+  /**
+   * The fields an Admin client needs before it can reach an OA4MP server:
+   * the server address and the credentials.
+   */
+  public const CONFIGURED_FIELDS = ['serverurl', 'admin_identifier', 'secret'];
+
+  /**
+   * The settings a platform administrator enters on the Admin client page.
+   * The manage group is set on the delegate page instead.
+   */
+  public const SETTINGS_FIELDS = [
+    'mail',
+    'serverurl',
+    'issuer',
+    'admin_identifier',
+    'secret',
+    'qdl_claim_source',
+  ];
+
+  /**
+   * The delete option the plugin's own delete action passes when it deletes
+   * an Admin client's Server row. The delete rule the plugin adds to core's
+   * Servers table refuses any other delete of that row.
+   */
+  public const DELETE_OPTION = 'oa4mpAdminClientDelete';
 
   /**
    * Perform Cake Model initialization.
@@ -93,21 +124,74 @@ class Oa4mpAdminClientsTable extends Table
 
     $this->setPrimaryLink('server_id');
     $this->setRequiresCO(true);
+    // The index lists Admin clients across every CO, for the platform menu.
+    $this->setAllowEmptyCO(true);
+    $this->setAllowEmptyPrimaryLink(['index']);
+    $this->setAllowLookupPrimaryLink(['delegate']);
+    $this->setIndexContains(['Servers' => ['Cos']]);
 
-    $this->setPermissions([
-      'ui' => [
-        'entity' => [
-          // An Admin client is deleted through its Server
-          'delete' => false,
-          'edit' => ['platformAdmin'],
-          'view' => ['platformAdmin'],
-        ],
+    // The role resolver answers every question. An Admin client is created
+    // by adding a Server of this type on core's Servers page, so the plugin
+    // has no add page. The REST API gets no permissions at all.
+    $this->setPermissions(function (
+      ServerRequest $request,
+      RegistryAuthComponent $auth,
+      ?int $id,
+      string $context
+    ): array {
+      if ($context !== 'ui') {
+        return ['entity' => [], 'table' => []];
+      }
+
+      $resolver = new RoleResolver(auth: $auth);
+      $entity = [];
+
+      foreach (['delegate', 'delete', 'edit', 'view'] as $action) {
+        // Registry asks with id 0 for a page about no particular record.
+        $entity[$action] = !empty($id)
+          && $resolver->allows(subject: RoleResolver::ADMIN_CLIENT, action: $action, id: $id);
+      }
+
+      return [
+        'entity' => $entity,
         'table' => [
-          'add' => ['platformAdmin'],
-          'index' => ['platformAdmin'],
+          'add' => false,
+          'index' => $resolver->allows(subject: RoleResolver::ADMIN_CLIENT, action: 'index'),
         ],
-      ],
-    ]);
+      ];
+    });
+  }
+
+  /**
+   * Find the Admin clients that are configured, the only ones offered when
+   * an OIDC client is added.
+   *
+   * @param SelectQuery $query Query
+   * @return SelectQuery
+   */
+  public function findConfigured(SelectQuery $query): SelectQuery
+  {
+    foreach (self::CONFIGURED_FIELDS as $field) {
+      $query->where([
+        $this->aliasField($field) . ' IS NOT' => null,
+        $this->aliasField($field) . ' !=' => '',
+      ]);
+    }
+
+    return $query;
+  }
+
+  /**
+   * The number of OIDC clients an Admin client manages.
+   *
+   * @param int $id Admin client ID
+   * @return int
+   */
+  public function oidcClientCount(int $id): int
+  {
+    return $this->Oa4mpOidcClients->find()
+      ->where(['oa4mp_admin_client_id' => $id])
+      ->count();
   }
 
   /**
@@ -193,6 +277,25 @@ class Oa4mpAdminClientsTable extends Table
       'content' => ['rule' => 'email'],
     ]);
     $this->registerStringValidation($validator, $schema, 'mail', false, validateInput: false);
+
+    return $validator;
+  }
+
+  /**
+   * Validation for the Admin client page: no setting on the page may be
+   * blank, as in release 7.0.0. The page always submits every setting except
+   * a stored secret that was left blank, which keeps its value.
+   *
+   * @param Validator $validator Validator
+   * @return Validator           Validator
+   */
+  public function validationConfigure(Validator $validator): Validator
+  {
+    $validator = $this->validationDefault($validator);
+
+    foreach (self::SETTINGS_FIELDS as $field) {
+      $validator->notEmptyString($field);
+    }
 
     return $validator;
   }

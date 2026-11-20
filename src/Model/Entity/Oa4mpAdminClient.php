@@ -76,4 +76,23 @@ class Oa4mpAdminClient extends Entity
 
     return parent::isAccessible($field);
   }
+
+  /**
+   * Whether the Admin client can reach an OA4MP server: it has a server
+   * address and credentials. One that is not configured is never offered
+   * when an OIDC client is added. The core Server row's own status is not
+   * consulted.
+   *
+   * @return bool
+   */
+  public function isConfigured(): bool
+  {
+    foreach (\Oa4mpClient\Model\Table\Oa4mpAdminClientsTable::CONFIGURED_FIELDS as $field) {
+      if (!is_string($this->get($field)) || $this->get($field) === '') {
+        return false;
+      }
+    }
+
+    return true;
+  }
 }
