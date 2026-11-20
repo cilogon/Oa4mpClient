@@ -182,6 +182,53 @@ class Oa4mpAdminClientsTable extends Table
   }
 
   /**
+   * An Admin client with what the OA4MP server calls need, the shape
+   * EntityAdapter::adminClient() takes: its core Server row, its Named
+   * configurations with their scopes, and its DynamoDB Default
+   * configuration, each list oldest first.
+   *
+   * @param int $id Admin client ID
+   * @return EntityInterface
+   * @throws \Cake\Datasource\Exception\RecordNotFoundException
+   */
+  public function getForServer(int $id): EntityInterface
+  {
+    return $this->get($id, contain: [
+      'Servers',
+      'Oa4mpDefaultDynamoConfigs',
+      'Oa4mpNamedConfigs' => fn(SelectQuery $q): SelectQuery => $q
+        ->contain([
+          'Oa4mpScopes' => fn(SelectQuery $s): SelectQuery => $s->orderBy(['Oa4mpScopes.id' => 'ASC']),
+        ])
+        ->orderBy(['Oa4mpNamedConfigs.id' => 'ASC']),
+    ]);
+  }
+
+  /**
+   * The configured Admin clients of a CO, the ones a new OIDC client may be
+   * created under, as id => "Server description - issuer".
+   *
+   * @param int $coId CO ID
+   * @return array<int, string>
+   */
+  public function configuredOptions(int $coId): array
+  {
+    $options = [];
+
+    $adminClients = $this->find('configured')
+      ->contain(['Servers'])
+      ->where(['Servers.co_id' => $coId])
+      ->orderBy([$this->aliasField('id') => 'ASC'])
+      ->all();
+
+    foreach ($adminClients as $adminClient) {
+      $options[(int)$adminClient->id] = $adminClient->server->description . ' - ' . $adminClient->issuer;
+    }
+
+    return $options;
+  }
+
+  /**
    * The number of OIDC clients an Admin client manages.
    *
    * @param int $id Admin client ID

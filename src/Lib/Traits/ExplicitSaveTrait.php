@@ -86,14 +86,16 @@ trait ExplicitSaveTrait
   /**
    * Flash the errors a failed save left on an entity.
    *
-   * @param EntityInterface $entity The entity that failed to save
+   * @param EntityInterface    $entity The entity that failed to save
+   * @param array<int, string> $skip   Fields whose errors are already shown
+   *                                   under another field
    * @return void
    */
-  protected function flashErrors(EntityInterface $entity): void
+  protected function flashErrors(EntityInterface $entity, array $skip = []): void
   {
     $errors = [];
 
-    foreach (Hash::flatten($entity->getErrors()) as $path => $message) {
+    foreach (Hash::flatten(array_diff_key($entity->getErrors(), array_flip($skip))) as $path => $message) {
       $errors[] = __d('error', 'flash', [explode('.', $path)[0], $message]);
     }
 
