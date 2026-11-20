@@ -42,10 +42,16 @@ $indexColumns = [
 ];
 
 $subnav = [
-  'tabs' => ['Servers', 'Oa4mpClient.Oa4mpAdminClients', 'Oa4mpClient.Oa4mpDefaultDynamoConfigs'],
+  'tabs' => [
+    'Servers',
+    'Oa4mpClient.Oa4mpAdminClients',
+    'Oa4mpClient.Oa4mpDefaultDynamoConfigs',
+    'Oa4mpClient.Oa4mpNamedConfigs',
+  ],
   'action' => [
     'Servers' => ['edit'],
     'Oa4mpClient.Oa4mpAdminClients' => ['edit'],
     'Oa4mpClient.Oa4mpDefaultDynamoConfigs' => ['index'],
+    'Oa4mpClient.Oa4mpNamedConfigs' => ['index'],
   ],
 ];

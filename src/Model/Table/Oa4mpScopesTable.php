@@ -121,6 +121,25 @@ class Oa4mpScopesTable extends Table
   }
 
   /**
+   * Validation for the scopes of a Named configuration. As in release 7.0.0,
+   * a Named configuration may carry any additional scope, such as a scope
+   * template like storage.${action}:/data/${sub}, so the scope is not limited
+   * to the standard ones.
+   *
+   * @param Validator $validator Validator
+   * @return Validator           Validator
+   */
+  public function validationNamedConfig(Validator $validator): Validator
+  {
+    $validator = $this->validationDefault($validator);
+
+    $validator->remove('scope', 'content');
+    $this->registerStringValidation($validator, $this->getSchema(), 'scope', true, validateInput: false);
+
+    return $validator;
+  }
+
+  /**
    * Application rule: exactly one of the two parent keys is set.
    *
    * @param EntityInterface      $entity  Entity being saved
