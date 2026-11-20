@@ -45,6 +45,12 @@ use Oa4mpClient\Model\Table\Oa4mpAdminClientsTable;
  * the plugin's own tables would be discarded. The rule therefore sits on
  * core's Servers table, where every page and REST API delete checks it before
  * anything is deleted.
+ *
+ * Known gap, accepted for now: core's StandardController::delete() skips all
+ * rules when the posted form carries hard-delete=1, for any model, although
+ * core added that flag for Person records. A hand-built request to
+ * /servers/delete/<id> with that flag therefore removes an Admin client and
+ * its OIDC client records without deleting the clients on OA4MP.
  */
 class RuleBuilderEventListener implements EventListenerInterface
 {
