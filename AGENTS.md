@@ -47,6 +47,8 @@ of this edition.
   Architecture & Key Concepts.
 - `bin/qdl-conformance.php`: checks a named tier's QDL against
   `cfg_contract.json`. See Testing & Verification.
+- `bin/catch-up-check.php`: checks `docs/catch-up.md` against `main`. See
+  Keeping up with `main`.
 - `docs/solutions/`: documented solutions to past problems, carried from
   `main`. Many describe Registry 4 code, but the rule each one records about
   OA4MP, the `cfg` or the write path still applies here.
@@ -159,10 +161,19 @@ of this edition.
 
 ## Keeping up with `main`
 `main` keeps changing while this edition is built and maintained. Every change
-merged to `main` after release 7.0.0 is recorded here as ported, not
-applicable to Registry 5, or pending, and nothing may be pending when a
-Registry 5 release is tagged. `git log 7.0.0..main` lists the changes to
-consider.
+merged to `main` after release 7.0.0 is recorded in `docs/catch-up.md` as
+ported, not applicable to Registry 5, or pending, and nothing may be pending
+when the subscriber first sees this edition or when a Registry 5 release is
+tagged (`docs/release-checklist-registry5.md`). Add a row when a pull request
+merges to `main`, and check the record with
+
+    git fetch upstream
+    php bin/catch-up-check.php upstream/main
+
+It fails when a change has no row or a row is pending, and names changes to
+`cfg_contract.json` separately. CI runs it on every pull request and only
+reports. A change to `main`'s Parity fixtures is ported by re-syncing
+`tests/Parity` with `php bin/parity-sync.php <Registry 4 checkout> upstream/main`.
 
 ## Do's & Don'ts
 - Do: Respect existing code style and patterns but suggest alternatives

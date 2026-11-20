@@ -127,6 +127,12 @@ it too, once a maintainer approves the run.
   runs `tests/run.sh`.
 - **Secret scan** runs a digest-pinned gitleaks over the full history with
   `.gitleaks.toml`.
+- **Catch-up record (report only)** fetches `main` and the tag 7.0.0 from
+  `https://github.com/cilogon/Oa4mpClient` and runs
+  `bin/catch-up-check.php` against it. It writes the result to the job
+  summary and warns when the record is not level with `main`, but never fails
+  the run: `main` moves on its own. The check gates releases instead; see
+  `docs/release-checklist-registry5.md`.
 
 Changing `workbench/registry.pin` changes what both the workbench and the
 gate run. Rebuild the image and run `tests/run.sh` before proposing it.
