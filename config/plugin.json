@@ -163,7 +163,8 @@
           "partition_key_template": { "type": "string", "size": 256 },
           "partition_key_claim_name": { "type": "string", "size": 256 },
           "sort_key": { "type": "string", "size": 256 },
-          "sort_key_template": { "type": "string", "size": 256 }
+          "sort_key_template": { "type": "string", "size": 256 },
+          "own_configuration": { "type": "boolean" }
         },
         "indexes": {
           "oa4mp_dynamo_configs_i1": { "columns": [ "oa4mp_oidc_client_id" ] }

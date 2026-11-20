@@ -66,6 +66,31 @@ class ClientState
   }
 
   /**
+   * The claim name the DynamoDB claims script keeps for itself: cilogon_
+   * followed by the key claim of the client's effective DynamoDB
+   * configuration, or null when no configuration names a key claim. The
+   * script keeps the original value of the key claim under this name and
+   * finds the user by it, so the Claims tab refuses a claim of this name
+   * (cilogon/Oa4mpClient#67). Ported from reservedClaimName() in release
+   * 7.0.0; it resolves the configuration the way the marshaller does.
+   *
+   * @param array<string, mixed> $data Client data including
+   *        Oa4mpClientDynamoConfig and
+   *        Oa4mpClientCoAdminClient.DefaultDynamoConfig.
+   * @return string|null
+   */
+  public static function reservedClaimName(array $data): ?string
+  {
+    $dynamoConfig = self::resolveDynamoConfig(data: $data);
+
+    if (empty($dynamoConfig['partition_key_claim_name'])) {
+      return null;
+    }
+
+    return 'cilogon_' . $dynamoConfig['partition_key_claim_name'];
+  }
+
+  /**
    * Whether client data describes a public client. Posted form data carries
    * '0' or '1'; stored data carries a boolean.
    *
