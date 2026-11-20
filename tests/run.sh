@@ -34,8 +34,8 @@ COMPOSE=(docker compose --project-name oa4mp-r5-tests
 # has a few dozen tests, keep its floor three below the count. Raise a floor
 # in the change that adds tests; lower it only in a change that removes tests
 # on purpose, never to turn a red run green.
-min_unit_tests=161
-min_integration_tests=14
+min_unit_tests=210
+min_integration_tests=44
 
 unit_only=false
 case "${1:-}" in

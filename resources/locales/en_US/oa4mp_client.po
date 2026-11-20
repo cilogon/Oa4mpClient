@@ -24,3 +24,45 @@
 
 msgid "controller.Oa4mpAdminClients"
 msgstr "{0,plural,=1{OA4MP Admin Client} other{OA4MP Admin Clients}}"
+
+msgid "error.Oa4mpAdminClients.clone"
+msgstr "An OA4MP Admin Client is not cloned: the copy would manage the same OA4MP clients as the original"
+
+msgid "error.Oa4mpCallbacks.default"
+msgstr "Please provide a valid callback URL"
+
+msgid "error.Oa4mpCallbacks.domain"
+msgstr "Private-use URI schemes require a valid domain"
+
+msgid "error.Oa4mpCallbacks.duplicate"
+msgstr "This client already has this callback URL"
+
+msgid "error.Oa4mpCallbacks.scheme"
+msgstr "Please use a valid scheme for callback URLs"
+
+msgid "error.Oa4mpCallbacks.urn"
+msgstr "The only URN allowed is the deprecated OAuth 2.0 \"out of band\" flow"
+
+msgid "error.Oa4mpCallbacks.wildcards"
+msgstr "Wildcards are not allowed in callback URLs"
+
+msgid "error.Oa4mpNamedConfigs.config"
+msgstr "The config must be valid JSON"
+
+msgid "error.Oa4mpOidcClients.oa4mp_identifier"
+msgstr "Another OIDC client of this Admin client already has this OA4MP client identifier"
+
+msgid "error.Oa4mpRefreshTokens.token_lifetime.max"
+msgstr "Please supply a value less than one year ({0})"
+
+msgid "error.Oa4mpRefreshTokens.token_lifetime.min"
+msgstr "Please supply a value greater than or equal to zero"
+
+msgid "error.Oa4mpScopes.parent"
+msgstr "A scope belongs to exactly one OIDC client or Named Configuration"
+
+msgid "error.one_per_parent"
+msgstr "This record already exists"
+
+msgid "error.url"
+msgstr "Please supply a valid http:// or https:// URL"

@@ -51,6 +51,16 @@ class Oa4mpAdminClient extends Entity
   ];
 
   /**
+   * The secret is written, never shown: it stays out of every array and JSON
+   * rendering of the entity.
+   *
+   * @var array<int, string>
+   */
+  protected array $_hidden = [
+    'secret',
+  ];
+
+  /**
    * Allow the link to the core Server row to be set only while the record is
    * new. Registry creates this record by mass assigning that link when a
    * Server of this type is added; afterwards it can never be re-pointed.
