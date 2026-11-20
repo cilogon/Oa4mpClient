@@ -73,4 +73,24 @@ if ($vv_action === 'add') {
   ];
 }
 
+// A confidential client's Named configuration is chosen on its own page.
+// Registry 5.3.0's tab bar cannot address a second page of the same
+// controller in a plugin, so the page is offered from the action menu
+// rather than as a tab. A public client cannot carry a cfg, so it is not
+// offered a Named configuration.
+if ($vv_action === 'edit' && empty($vv_tab_public_client)) {
+  $topLinks = [
+    [
+      'icon' => 'tune',
+      'order' => 'Default',
+      'label' => __d('oa4mp_client', 'operation.Oa4mpOidcClients.namedConfig'),
+      'link' => [
+        'action' => 'namedConfig',
+        $vv_obj->id,
+      ],
+      'class' => '',
+    ],
+  ];
+}
+
 include __DIR__ . '/tabs.inc';

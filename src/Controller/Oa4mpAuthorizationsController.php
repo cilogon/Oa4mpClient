@@ -41,7 +41,9 @@ use Oa4mpClient\Lib\Oa4mp\EntityAdapter;
  *
  * The settings travel only in the cfg, which a public client cannot carry,
  * so for a public client the tab is not shown and its address is refused.
- * Release 7.0.0 showed the tab read-only and refused only the save.
+ * Release 7.0.0 showed the tab read-only and refused only the save. While
+ * a Named configuration is applied it supplies the settings, so the tab is
+ * hidden and refused, as in 7.0.0.
  *
  * The Authorized User Group must be one of the active groups of the client's
  * CO that the page offered. A redirect URL whose gate is off is cleared, as
@@ -81,6 +83,12 @@ class Oa4mpAuthorizationsController extends StandardPluginController
     [$client, $adminClient] = $this->tabClient();
 
     $refused = $this->refusePublicClient(client: $client, message: 'error.Oa4mpAuthorizations.public_client');
+
+    if ($refused !== null) {
+      return $refused;
+    }
+
+    $refused = $this->refuseWhileNamedConfigApplied(client: $client);
 
     if ($refused !== null) {
       return $refused;

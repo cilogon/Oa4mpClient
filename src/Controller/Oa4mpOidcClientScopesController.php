@@ -44,9 +44,11 @@ use Oa4mpClient\Lib\Oa4mp\EntityAdapter;
  * from it, and a stored scope it does not offer (a getcert scope, which
  * 7.0.0 no longer offered) is kept as it is. A public client may only use
  * the openid scope, so its page is read-only and a save is refused, as on
- * the 7.0.0 page. Release 7.0.0 matched posted rows to stored ones by the
- * ids the form carried; here the stored rows are the client's own and only
- * the chosen scopes are taken from the form.
+ * the 7.0.0 page. While a Named configuration is applied it supplies the
+ * scopes, so the tab is hidden and refused, as in 7.0.0. Release 7.0.0
+ * matched posted rows to stored ones by the ids the form carried; here the
+ * stored rows are the client's own and only the chosen scopes are taken
+ * from the form.
  */
 class Oa4mpOidcClientScopesController extends StandardPluginController
 {
@@ -78,6 +80,12 @@ class Oa4mpOidcClientScopesController extends StandardPluginController
     }
 
     [$client, $adminClient] = $this->tabClient();
+
+    $refused = $this->refuseWhileNamedConfigApplied(client: $client);
+
+    if ($refused !== null) {
+      return $refused;
+    }
 
     $this->set('vv_scope_options', array_combine(self::OFFERED, self::OFFERED));
 

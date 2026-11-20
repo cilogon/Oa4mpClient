@@ -42,8 +42,10 @@ use Oa4mpClient\Model\Table\Oa4mpOidcClientsTable;
 use Throwable;
 
 /**
- * The OIDC client pages: the index every role lands on, and add, edit and
- * delete. Ported from Oa4mpClientCoOidcClientsController in release 7.0.0.
+ * The OIDC client pages: the index every role lands on, add, edit and
+ * delete, and the choice of a Named configuration. Ported from
+ * Oa4mpClientCoOidcClientsController and, for the Named configuration, the
+ * manage() action of Oa4mpClientCoNamedConfigsController in release 7.0.0.
  *
  * Every write is an explicit action. The client's id, Admin client and OA4MP
  * identifier come from the stored record, never from the form, and the form
@@ -92,8 +94,10 @@ class Oa4mpOidcClientsController extends StandardPluginController
       $this->set('vv_bc_parent_obj', $obj);
       $this->set('vv_bc_parent_displayfield', $this->Oa4mpOidcClients->getDisplayField());
       $this->set('vv_bc_parent_primarykey', $this->Oa4mpOidcClients->getPrimaryKey());
-      // The tab bar leaves out the tabs a public client cannot use.
+      // The tab bar leaves out the tabs a public client cannot use, and those
+      // an applied Named configuration replaces.
       $this->set('vv_tab_public_client', (bool)$obj->get('public_client'));
+      $this->set('vv_tab_named_config_applied', !empty($obj->get('oa4mp_named_config_id')));
     }
 
     $response = parent::beforeRender($event);
@@ -108,6 +112,9 @@ class Oa4mpOidcClientsController extends StandardPluginController
     if ($obj instanceof EntityInterface && !$obj->isNew()) {
       $titles['edit'] = __d('operation', 'edit.a', [$obj->get('name')]);
       $titles['view'] = __d('operation', 'view.a', [$obj->get('name')]);
+      // The confirmation page names the change it asks about.
+      $titles['namedConfig'] = $this->viewBuilder()->getVar('vv_confirm_title')
+        ?? __d('oa4mp_client', 'operation.Oa4mpOidcClients.namedConfig.title', [$obj->get('name')]);
     }
 
     if (isset($titles[$action])) {
@@ -433,6 +440,479 @@ class Oa4mpOidcClientsController extends StandardPluginController
     $this->Flash->success(__d('result', 'saved'));
 
     return $this->redirect(['action' => 'edit', (int)$client->get('id')]);
+  }
+
+  /**
+   * The selection that stands for no Named configuration.
+   */
+  private const NO_NAMED_CONFIG = 'none';
+
+  /**
+   * The client's own records a Named configuration takes the place of, by
+   * association and by their Registry 4 key. Claims come first, so a
+   * half-done delete never leaves a Claim's constraints without the Claim.
+   */
+  private const NAMED_CONFIG_REPLACES = [
+    'Oa4mpClaims' => 'Oa4mpClientClaim',
+    'Oa4mpScopes' => 'Oa4mpClientCoScope',
+    'Oa4mpAuthorizations' => 'Oa4mpClientAuthorization',
+    'Oa4mpAccessTokens' => 'Oa4mpClientAccessToken',
+    'Oa4mpDynamoConfigs' => 'Oa4mpClientDynamoConfig',
+  ];
+
+  /**
+   * Choose a confidential client's Named configuration, or none. Ported from
+   * the manage() action of Oa4mpClientCoNamedConfigsController in release
+   * 7.0.0.
+   *
+   * A Named configuration takes the place of the client's own scopes,
+   * Claims, authorization settings, access token settings and DynamoDB
+   * configuration. Applying one deletes them; removing one starts the client
+   * over with the settings a new client gets, so nothing kept from before
+   * comes back into force unreviewed. Either change is shown on a
+   * confirmation page first, and nothing is sent or saved until it is
+   * confirmed. The confirmation posts the choice back here, where it is
+   * checked again: only none or a Named configuration of the client's own
+   * Admin client may be chosen, whatever the form says. A confirmed change
+   * follows ServerWriteTrait: it is sent to the server, which checks its copy
+   * first, and only once the server accepted is anything saved.
+   *
+   * A public client cannot carry a cfg, so it is refused on every request.
+   *
+   * @param string $id OIDC client ID
+   * @return Response|null
+   */
+  public function namedConfig(string $id): ?Response
+  {
+    $table = $this->Oa4mpOidcClients;
+    $client = $table->getForServer((int)$id);
+    $adminClient = $table->Oa4mpAdminClients->getForServer((int)$client->get('oa4mp_admin_client_id'));
+
+    if ($client->get('public_client')) {
+      $this->Flash->error(__d('oa4mp_client', 'error.Oa4mpOidcClients.namedConfig.public'));
+
+      return $this->redirect(['action' => 'edit', (int)$client->get('id')]);
+    }
+
+    $configs = $this->offeredNamedConfigs(adminClient: $adminClient);
+    $selected = empty($client->get('oa4mp_named_config_id'))
+      ? self::NO_NAMED_CONFIG
+      : (string)$client->get('oa4mp_named_config_id');
+
+    if ($this->request->is(['post', 'put'])) {
+      $this->logPostedId(posted: $this->request->getData(), storedId: (int)$client->get('id'));
+
+      $posted = $this->request->getData('selected_config_id');
+
+      if (!$this->isOfferedNamedConfig(posted: $posted, configs: $configs)) {
+        // Nothing is sent. The form is shown again, after the same check a
+        // GET runs.
+        $this->llog('error', 'Oa4mpClient: a post to the Named configuration of OIDC client '
+          . (int)$client->get('id') . ' chose '
+          . (is_scalar($posted) ? substr((string)$posted, 0, 32) : gettype($posted))
+          . ', which the page did not offer');
+        $this->Flash->error(__d('oa4mp_client', 'error.Oa4mpOidcClients.namedConfig.selection'));
+      } else {
+        $response = $this->changeNamedConfig(
+          client: $client,
+          adminClient: $adminClient,
+          config: $posted === self::NO_NAMED_CONFIG ? null : $configs[(int)$posted]
+        );
+
+        if ($response !== null) {
+          return $response;
+        }
+
+        // The server refused the change: the form is shown again with the
+        // choice made, after the same check a GET runs.
+        $selected = (string)$posted;
+      }
+    }
+
+    $redirect = $this->requireInSync(client: $client, adminClient: $adminClient);
+
+    if ($redirect !== null) {
+      return $redirect;
+    }
+
+    $this->set('vv_obj', $client);
+    $this->set('vv_named_configs', $configs);
+    $this->set('vv_selected_config_id', $selected);
+    $this->getPrimaryLink(true);
+
+    return $this->render('named_config');
+  }
+
+  /**
+   * Act on a choice the page offered: do nothing when the client is already
+   * in that state, ask for confirmation, or send the confirmed change and
+   * then bring the stored records in line with it.
+   *
+   * @param EntityInterface      $client      The client, loaded by getForServer()
+   * @param EntityInterface      $adminClient Its Admin client, loaded by getForServer()
+   * @param EntityInterface|null $config      The chosen Named configuration, or null for none
+   * @return Response|null                    The response, or null when the server refused
+   *                                          the change and the form is to be shown again
+   */
+  private function changeNamedConfig(
+    EntityInterface $client,
+    EntityInterface $adminClient,
+    ?EntityInterface $config
+  ): ?Response {
+    $clientId = (int)$client->get('id');
+    $removing = $config === null;
+    $currentId = $client->get('oa4mp_named_config_id');
+
+    // Choosing the state the client is already in sends nothing, as in
+    // 7.0.0. There, a client could still hold an access token setting while
+    // a Named configuration was applied, and choosing it again deleted that;
+    // such a client is still taken through the confirmed apply.
+    $unchanged = $removing
+      ? empty($currentId)
+      : ((int)$currentId === (int)$config->get('id')
+        && !$client->get('oa4mp_access_token') instanceof EntityInterface);
+
+    if ($unchanged) {
+      $this->Flash->information(__d('oa4mp_client', 'information.Oa4mpOidcClients.namedConfig.unchanged'));
+
+      return $this->redirect(['action' => 'namedConfig', $clientId]);
+    }
+
+    if ((string)$this->request->getData('confirmed') !== '1') {
+      return $this->renderNamedConfigConfirmation(client: $client, config: $config);
+    }
+
+    $curData = EntityAdapter::clientData(client: $client, adminClient: $adminClient);
+    $newData = $removing
+      ? $this->namedConfigRemovedData(curData: $curData)
+      : $this->namedConfigAppliedData(curData: $curData, configId: (int)$config->get('id'));
+
+    $result = $this->editOnServer(
+      client: $client,
+      adminClient: $adminClient,
+      curData: $curData,
+      newData: $newData
+    );
+
+    if ($result === ServerClient::EDIT_OUT_OF_SYNC) {
+      return $this->redirectToClientIndex(coId: (int)$adminClient->get('server')->get('co_id'));
+    }
+
+    if ($result !== ServerClient::EDIT_OK) {
+      return null;
+    }
+
+    $table = $this->Oa4mpOidcClients;
+    $written = false;
+
+    try {
+      $written = (bool)$table->getConnection()->transactional(
+        fn(): bool => $removing
+          ? $this->writeNamedConfigRemoval(clientId: $clientId, adminClient: $adminClient)
+          : $this->writeNamedConfigApply(clientId: $clientId, configId: (int)$config->get('id'))
+      );
+    } catch (Throwable $e) {
+      $this->llog('error', 'Oa4mpClient: saving the Named configuration of OIDC client '
+        . $client->get('oa4mp_identifier') . ' failed: ' . get_class($e) . ': ' . $e->getMessage());
+    }
+
+    if (!$written) {
+      // The server has already accepted the change, so the two sides now
+      // disagree. That is reported, not undone.
+      $this->llog('error', 'Oa4mpClient: the OA4MP server accepted the Named configuration change for OIDC client '
+        . $client->get('oa4mp_identifier') . ' but it could not be saved by Registry');
+      $this->Flash->error(__d('oa4mp_client', 'error.Oa4mpOidcClients.namedConfig.save'));
+
+      return $this->redirect(['action' => 'namedConfig', $clientId]);
+    }
+
+    $this->Flash->success(__d('oa4mp_client', 'result.Oa4mpOidcClients.namedConfig.saved'));
+
+    return $this->redirect(['action' => 'namedConfig', $clientId]);
+  }
+
+  /**
+   * The Named configurations a client may use: those of its own Admin
+   * client, by id, oldest first.
+   *
+   * @param EntityInterface $adminClient The Admin client, loaded by getForServer()
+   * @return array<int, EntityInterface>
+   */
+  private function offeredNamedConfigs(EntityInterface $adminClient): array
+  {
+    $configs = [];
+
+    foreach ($adminClient->get('oa4mp_named_configs') ?? [] as $config) {
+      $configs[(int)$config->get('id')] = $config;
+    }
+
+    return $configs;
+  }
+
+  /**
+   * Whether a posted choice is one the page offered: none, or one of the
+   * Admin client's own Named configurations.
+   *
+   * @param mixed                       $posted  The posted choice
+   * @param array<int, EntityInterface> $configs The Named configurations offered, by id
+   * @return bool
+   */
+  private function isOfferedNamedConfig(mixed $posted, array $configs): bool
+  {
+    if ($posted === self::NO_NAMED_CONFIG) {
+      return true;
+    }
+
+    return is_string($posted) && ctype_digit($posted) && array_key_exists((int)$posted, $configs);
+  }
+
+  /**
+   * Show the confirmation for applying or removing a Named configuration,
+   * listing what the change deletes. Nothing has been sent or saved.
+   *
+   * @param EntityInterface      $client The client, loaded by getForServer()
+   * @param EntityInterface|null $config The chosen Named configuration, or null for none
+   * @return Response|null
+   */
+  private function renderNamedConfigConfirmation(EntityInterface $client, ?EntityInterface $config): ?Response
+  {
+    $items = [];
+
+    if ($config === null) {
+      $label = $this->namedConfigLabel(client: $client);
+      $title = __d('oa4mp_client', 'operation.Oa4mpOidcClients.namedConfig.remove', [$label]);
+      $text = __d('oa4mp_client', 'information.Oa4mpOidcClients.namedConfig.remove', [$label]);
+      $selected = self::NO_NAMED_CONFIG;
+    } else {
+      $label = (string)$config->get('config_name');
+      $title = __d('oa4mp_client', 'operation.Oa4mpOidcClients.namedConfig.apply', [$label]);
+      $text = __d('oa4mp_client', 'information.Oa4mpOidcClients.namedConfig.apply', [$label]);
+      $selected = (string)$config->get('id');
+
+      $scopes = array_map(
+        fn(EntityInterface $s): string => (string)$s->get('scope'),
+        $client->get('oa4mp_scopes') ?? []
+      );
+
+      if (!empty($scopes)) {
+        $items[] = __d(
+          'oa4mp_client',
+          'information.Oa4mpOidcClients.namedConfig.apply.scopes',
+          [implode(' ', $scopes)]
+        );
+      }
+
+      $claims = count($client->get('oa4mp_claims') ?? []);
+
+      if ($claims > 0) {
+        $items[] = __d('oa4mp_client', 'information.Oa4mpOidcClients.namedConfig.apply.claims', [$claims]);
+      }
+
+      // The client's authorization settings are not sent while a Named
+      // configuration is applied, as in 7.0.0.
+      $items[] = __d('oa4mp_client', 'information.Oa4mpOidcClients.namedConfig.apply.authz');
+
+      $token = $client->get('oa4mp_access_token');
+
+      if ($token instanceof EntityInterface && $token->get('is_jwt')) {
+        $items[] = __d('oa4mp_client', 'information.Oa4mpOidcClients.namedConfig.apply.jwt');
+      }
+
+      if ($client->get('oa4mp_dynamo_config') instanceof EntityInterface) {
+        $items[] = __d('oa4mp_client', 'information.Oa4mpOidcClients.namedConfig.apply.dynamo');
+      }
+    }
+
+    $this->set('vv_obj', $client);
+    $this->set('vv_confirm_title', $title);
+    $this->set('vv_confirm_text', $text);
+    $this->set('vv_confirm_items', $items);
+    $this->set('vv_selected_config_id', $selected);
+    $this->getPrimaryLink(true);
+
+    return $this->render('named_config_confirm');
+  }
+
+  /**
+   * How the plugin names the Named configuration a client uses: its name, or
+   * its id when it is no longer found, as in 7.0.0. The value is unescaped.
+   *
+   * @param EntityInterface $client The client, loaded by getForServer()
+   * @return string
+   */
+  private function namedConfigLabel(EntityInterface $client): string
+  {
+    $config = $client->get('oa4mp_named_config');
+
+    if ($config instanceof EntityInterface && !empty($config->get('config_name'))) {
+      return (string)$config->get('config_name');
+    }
+
+    return '#' . $client->get('oa4mp_named_config_id');
+  }
+
+  /**
+   * The client as sent when a Named configuration is applied: the Named
+   * configuration, and none of the client's own records it replaces. Ported
+   * from _appliedClient() in release 7.0.0.
+   *
+   * The records are emptied rather than left as they are read: a stored
+   * client reads a missing one-to-one record as a row of nulls, which the
+   * marshaller would still see as present.
+   *
+   * @param array<string, mixed> $curData  The stored client, in the Registry 4 shape
+   * @param int                  $configId The Named configuration applied, one of the Admin client's
+   * @return array<string, mixed>
+   */
+  private function namedConfigAppliedData(array $curData, int $configId): array
+  {
+    $data = $curData;
+    $data['Oa4mpClientCoOidcClient']['named_config_id'] = $configId;
+
+    // The cfg names the Named configuration from this row, which must be the
+    // one being applied, not the one being replaced.
+    foreach ($curData['Oa4mpClientCoAdminClient']['Oa4mpClientCoNamedConfig'] ?? [] as $config) {
+      if ((int)$config['id'] === $configId) {
+        $data['Oa4mpClientCoNamedConfig'] = $config;
+        break;
+      }
+    }
+
+    foreach (self::NAMED_CONFIG_REPLACES as $key) {
+      $data[$key] = [];
+    }
+
+    return $data;
+  }
+
+  /**
+   * The client as sent when its Named configuration is removed: no Named
+   * configuration, and the settings a new confidential client starts with
+   * in place of anything it held before. Ported from _removedClient() and
+   * newClientDefaults() in release 7.0.0; add() gives a new client the same.
+   *
+   * @param array<string, mixed> $curData The stored client, in the Registry 4 shape
+   * @return array<string, mixed>
+   */
+  private function namedConfigRemovedData(array $curData): array
+  {
+    $dynamo = $curData['Oa4mpClientCoAdminClient']['DefaultDynamoConfig'] ?? [];
+    unset($dynamo['id'], $dynamo['admin_id']);
+
+    $data = $curData;
+    $data['Oa4mpClientCoOidcClient']['named_config_id'] = null;
+    $data['Oa4mpClientCoNamedConfig'] = [];
+    $data['Oa4mpClientClaim'] = [];
+    $data['Oa4mpClientAccessToken'] = [];
+    $data['Oa4mpClientCoScope'] = [['scope' => ScopeEnum::OPENID]];
+    $data['Oa4mpClientAuthorization'] = ['require_active' => true];
+    $data['Oa4mpClientDynamoConfig'] = $dynamo;
+
+    return $data;
+  }
+
+  /**
+   * After the server accepted an apply: store the Named configuration and
+   * delete the client's own records it replaces. Runs in a transaction.
+   *
+   * @param int $clientId OIDC client ID
+   * @param int $configId Named configuration ID
+   * @return bool         Whether everything was written
+   */
+  private function writeNamedConfigApply(int $clientId, int $configId): bool
+  {
+    $table = $this->Oa4mpOidcClients;
+    $stored = $table->get($clientId);
+    $stored->set('oa4mp_named_config_id', $configId, ['guard' => false]);
+
+    return $table->save($stored, ['atomic' => false, 'associated' => false]) !== false
+      && $this->deleteNamedConfigReplaced(clientId: $clientId);
+  }
+
+  /**
+   * After the server accepted a removal: delete what the client holds of the
+   * records a Named configuration replaces, clear the Named configuration,
+   * and create the settings a new client starts with, as they were sent.
+   * Runs in a transaction.
+   *
+   * Release 7.0.0 deleted only the access token setting here, relying on
+   * the apply, or a later visit, to have deleted the rest. Deleting all of
+   * them makes sure nothing held from before the Named configuration comes
+   * back into force next to the new settings.
+   *
+   * @param int             $clientId    OIDC client ID
+   * @param EntityInterface $adminClient Its Admin client, loaded by getForServer()
+   * @return bool                        Whether everything was written
+   */
+  private function writeNamedConfigRemoval(int $clientId, EntityInterface $adminClient): bool
+  {
+    $table = $this->Oa4mpOidcClients;
+
+    if (!$this->deleteNamedConfigReplaced(clientId: $clientId)) {
+      return false;
+    }
+
+    $stored = $table->get($clientId);
+    $stored->set('oa4mp_named_config_id', null, ['guard' => false]);
+
+    if ($table->save($stored, ['atomic' => false, 'associated' => false]) === false) {
+      return false;
+    }
+
+    $records = [
+      'Oa4mpScopes' => ['scope' => ScopeEnum::OPENID],
+      'Oa4mpAuthorizations' => ['require_active' => true],
+    ];
+
+    // An Admin client with no DynamoDB Default configuration has nothing to
+    // copy, and the client then reads the Admin client's, as in 7.0.0.
+    $default = $adminClient->get('oa4mp_default_dynamo_config');
+
+    if ($default instanceof EntityInterface && !empty($default->get('aws_region'))) {
+      $records['Oa4mpDynamoConfigs'] = [];
+
+      foreach (EntityAdapter::dynamoSettingsMap() as $field) {
+        $records['Oa4mpDynamoConfigs'][$field] = $default->get($field);
+      }
+    }
+
+    foreach ($records as $association => $values) {
+      $target = $table->getAssociation($association)->getTarget();
+      $record = $target->newEntity($values);
+      $record->set('oa4mp_oidc_client_id', $clientId, ['guard' => false]);
+
+      if (!$target->save($record, ['atomic' => false])) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Delete a client's own records that a Named configuration replaces,
+   * found by the stored client id, each with its dependent records.
+   *
+   * @param int $clientId OIDC client ID
+   * @return bool         Whether every delete succeeded
+   */
+  private function deleteNamedConfigReplaced(int $clientId): bool
+  {
+    foreach (array_keys(self::NAMED_CONFIG_REPLACES) as $association) {
+      $target = $this->Oa4mpOidcClients->getAssociation($association)->getTarget();
+      $rows = $target->find()
+        ->where([$target->aliasField('oa4mp_oidc_client_id') => $clientId])
+        ->orderBy([$target->aliasField('id') => 'ASC'])
+        ->all();
+
+      foreach ($rows as $row) {
+        if (!$target->delete($row, ['atomic' => false])) {
+          return false;
+        }
+      }
+    }
+
+    return true;
   }
 
   /**

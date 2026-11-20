@@ -30,25 +30,35 @@ declare(strict_types=1);
 // The tab bar of an OIDC client, included by the fields.inc or columns.inc
 // of every page that shows it. A public client cannot carry a cfg, so the
 // Access Token and Authorization tabs, whose settings travel only in the
-// cfg, are left out for it; their pages refuse a public client as well. An
-// unset $vv_tab_public_client shows every tab.
+// cfg, are left out for it. While a Named configuration is applied it
+// supplies the client's scopes, Claims, access token and authorization
+// settings, so the Scopes, Access Token and Authorization tabs (and the
+// Claims tab) are left out, as in release 7.0.0. Their pages refuse such a
+// client as well. An unset $vv_tab_public_client or
+// $vv_tab_named_config_applied shows every tab.
+
+$namedConfigApplied = !empty($vv_tab_named_config_applied);
 
 $subnav = [
   'tabs' => [
     'Oa4mpClient.Oa4mpOidcClients',
-    'Oa4mpClient.Oa4mpOidcClientScopes',
-    'Oa4mpClient.Oa4mpCallbacks',
-    'Oa4mpClient.Oa4mpRefreshTokens',
   ],
   'action' => [
     'Oa4mpClient.Oa4mpOidcClients' => ['edit', 'view'],
-    'Oa4mpClient.Oa4mpOidcClientScopes' => ['index'],
-    'Oa4mpClient.Oa4mpCallbacks' => ['index'],
-    'Oa4mpClient.Oa4mpRefreshTokens' => ['index'],
   ],
 ];
 
-if (empty($vv_tab_public_client)) {
+if (!$namedConfigApplied) {
+  $subnav['tabs'][] = 'Oa4mpClient.Oa4mpOidcClientScopes';
+  $subnav['action']['Oa4mpClient.Oa4mpOidcClientScopes'] = ['index'];
+}
+
+$subnav['tabs'][] = 'Oa4mpClient.Oa4mpCallbacks';
+$subnav['tabs'][] = 'Oa4mpClient.Oa4mpRefreshTokens';
+$subnav['action']['Oa4mpClient.Oa4mpCallbacks'] = ['index'];
+$subnav['action']['Oa4mpClient.Oa4mpRefreshTokens'] = ['index'];
+
+if (empty($vv_tab_public_client) && !$namedConfigApplied) {
   $subnav['tabs'][] = 'Oa4mpClient.Oa4mpAccessTokens';
   $subnav['tabs'][] = 'Oa4mpClient.Oa4mpAuthorizations';
   $subnav['action']['Oa4mpClient.Oa4mpAccessTokens'] = ['index'];

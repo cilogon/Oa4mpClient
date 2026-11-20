@@ -58,8 +58,8 @@ trait ClientTabTrait
 {
   /**
    * Callback run prior to the request render: name the client in the
-   * breadcrumbs, tell the tab bar whether the client is public, and title the
-   * page after the client.
+   * breadcrumbs, tell the tab bar whether the client is public and whether
+   * it uses a Named configuration, and title the page after the client.
    *
    * @param EventInterface $event Cake Event
    * @return \Cake\Http\Response|null
@@ -77,6 +77,7 @@ trait ClientTabTrait
       $this->set('vv_bc_parent_displayfield', $clients->getDisplayField());
       $this->set('vv_bc_parent_primarykey', $clients->getPrimaryKey());
       $this->set('vv_tab_public_client', (bool)$client->get('public_client'));
+      $this->set('vv_tab_named_config_applied', !empty($client->get('oa4mp_named_config_id')));
     }
 
     $response = parent::beforeRender($event);
@@ -159,6 +160,38 @@ trait ClientTabTrait
       'plugin' => 'Oa4mpClient',
       'controller' => 'Oa4mpOidcClients',
       'action' => 'edit',
+      (int)$client->get('id'),
+    ]);
+  }
+
+  /**
+   * Refuse a tab whose settings a Named configuration supplies while one is
+   * applied to the client: Scopes, Access Token and Authorization (and
+   * Claims). Called on GET and POST alike, before anything is sent or
+   * saved, as in release 7.0.0. A confidential client is sent to its Named
+   * configuration page, where the Named configuration can be removed; a
+   * public client cannot open that page, so it is sent to its own page.
+   *
+   * @param EntityInterface $client The client
+   * @return Response|null          A redirect while a Named configuration is applied, otherwise null
+   */
+  protected function refuseWhileNamedConfigApplied(EntityInterface $client): ?Response
+  {
+    if (empty($client->get('oa4mp_named_config_id'))) {
+      return null;
+    }
+
+    $config = $client->get('oa4mp_named_config');
+    $label = $config instanceof EntityInterface && !empty($config->get('config_name'))
+      ? (string)$config->get('config_name')
+      : '#' . $client->get('oa4mp_named_config_id');
+
+    $this->Flash->error(__d('oa4mp_client', 'error.tab.namedConfig', [$label]));
+
+    return $this->redirect([
+      'plugin' => 'Oa4mpClient',
+      'controller' => 'Oa4mpOidcClients',
+      'action' => $client->get('public_client') ? 'edit' : 'namedConfig',
       (int)$client->get('id'),
     ]);
   }

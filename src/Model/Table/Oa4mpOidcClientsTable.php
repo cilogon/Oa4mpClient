@@ -160,6 +160,8 @@ class Oa4mpOidcClientsTable extends Table
     // add page offers the CO's Admin clients, so both take the CO from the
     // co_id query parameter when no Admin client is named.
     $this->setAllowEmptyPrimaryLink(['add', 'index']);
+    // The Named configuration page is addressed by the client, as edit is.
+    $this->setAllowLookupPrimaryLink(['namedConfig']);
     $this->setIndexContains(['Oa4mpAdminClients' => ['Servers']]);
 
     $this->setTrimmedFields([
@@ -188,6 +190,11 @@ class Oa4mpOidcClientsTable extends Table
         $entity[$action] = !empty($id)
           && $resolver->allows(subject: RoleResolver::OIDC_CLIENT, action: $action, id: $id);
       }
+
+      // Choosing a client's Named configuration is one of the settings
+      // edited on the client's own tabs.
+      $entity['namedConfig'] = !empty($id)
+        && $resolver->allows(subject: RoleResolver::OIDC_CLIENT, action: 'manage', id: $id);
 
       return [
         'entity' => $entity,

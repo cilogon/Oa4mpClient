@@ -41,7 +41,9 @@ use Oa4mpClient\Lib\Oa4mp\EntityAdapter;
  *
  * The setting travels only in the cfg, which a public client cannot carry,
  * so for a public client the tab is not shown and its address is refused.
- * Release 7.0.0 showed the tab read-only and refused only the save.
+ * Release 7.0.0 showed the tab read-only and refused only the save. While
+ * a Named configuration is applied it supplies the setting, so the tab is
+ * hidden and refused, as in 7.0.0.
  *
  * Release 7.0.0 saved the row id and client id the form posted; here the
  * row is the client's own, and only the setting is taken from the form.
@@ -68,6 +70,12 @@ class Oa4mpAccessTokensController extends StandardPluginController
     [$client, $adminClient] = $this->tabClient();
 
     $refused = $this->refusePublicClient(client: $client, message: 'error.Oa4mpAccessTokens.public_client');
+
+    if ($refused !== null) {
+      return $refused;
+    }
+
+    $refused = $this->refuseWhileNamedConfigApplied(client: $client);
 
     if ($refused !== null) {
       return $refused;

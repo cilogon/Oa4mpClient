@@ -160,6 +160,15 @@ msgstr "The client was updated on the OA4MP server but could not be saved by Reg
 msgid "error.Oa4mpOidcClients.edit_error"
 msgstr "Unable to edit OIDC client"
 
+msgid "error.Oa4mpOidcClients.namedConfig.public"
+msgstr "A Named Configuration cannot be used with a public client, so nothing was changed."
+
+msgid "error.Oa4mpOidcClients.namedConfig.save"
+msgstr "The Named Configuration was updated on the OA4MP server but could not be saved by Registry. The Registry and OA4MP server configurations for this client are now out of sync, and every further change to the client is blocked until they agree, including choosing the Named Configuration again. To bring them back into agreement, restore the Named Configuration on the OA4MP server to the one Registry still holds."
+
+msgid "error.Oa4mpOidcClients.namedConfig.selection"
+msgstr "Choose no Named Configuration or one of the Named Configurations available for this Admin Client"
+
 msgid "error.Oa4mpOidcClients.no_admin_client"
 msgstr "No OAuth2 server is configured for this CO yet, so no OIDC client can be added"
 
@@ -189,6 +198,9 @@ msgstr "This record already exists"
 
 msgid "error.tab.client"
 msgstr "No OIDC client was named"
+
+msgid "error.tab.namedConfig"
+msgstr "This page is not available while the Named Configuration \"{0}\" is applied to this client, because the Named Configuration supplies the client's scopes, Claims, access token settings and authorization settings."
 
 msgid "error.tab.other_client"
 msgstr "The form named a different OIDC client than the page it was sent from, so nothing was changed."
@@ -415,6 +427,24 @@ msgstr "Name"
 msgid "field.Oa4mpOidcClients.name.desc"
 msgstr "The client Name is displayed to end-users on the Identity Provider selection page"
 
+msgid "field.Oa4mpOidcClients.namedConfig.contact_admin"
+msgstr "Contact an administrator to create Named Configurations"
+
+msgid "field.Oa4mpOidcClients.namedConfig.no_description"
+msgstr "No description available"
+
+msgid "field.Oa4mpOidcClients.namedConfig.none"
+msgstr "No Named Configuration"
+
+msgid "field.Oa4mpOidcClients.namedConfig.none.desc"
+msgstr "Do not use a Named Configuration"
+
+msgid "field.Oa4mpOidcClients.namedConfig.unavailable"
+msgstr "No Named Configurations Available"
+
+msgid "field.Oa4mpOidcClients.namedConfig.unavailable.desc"
+msgstr "There are no Named Configurations available for this Admin Client"
+
 msgid "field.Oa4mpOidcClients.oa4mp_admin_client_id"
 msgstr "OAuth2 Server and Issuer"
 
@@ -472,6 +502,30 @@ msgstr "You MUST permanently record the client secret before continuing. The CIL
 msgid "information.Oa4mpOidcClients.created.title"
 msgstr "New OIDC Client"
 
+msgid "information.Oa4mpOidcClients.namedConfig.apply"
+msgstr "The Named Configuration \"{0}\" will take the place of this client's own scopes, Claims, authorization settings, access token settings and DynamoDB configuration. Those settings will be deleted, and the Scopes, Claims, Access Token and Authorization tabs will not be available while the Named Configuration is applied."
+
+msgid "information.Oa4mpOidcClients.namedConfig.apply.authz"
+msgstr "This client's Require Active Status and Authorized User Group settings will stop being enforced. If they are still needed, the Named Configuration's own script must enforce them."
+
+msgid "information.Oa4mpOidcClients.namedConfig.apply.claims"
+msgstr "{0,plural,=1{This client's Claim will be deleted.} other{This client's # Claims will be deleted.}}"
+
+msgid "information.Oa4mpOidcClients.namedConfig.apply.dynamo"
+msgstr "This client's own DynamoDB configuration will be deleted."
+
+msgid "information.Oa4mpOidcClients.namedConfig.apply.jwt"
+msgstr "This client currently gets JWT access tokens. It will stop getting them unless the Named Configuration provides them."
+
+msgid "information.Oa4mpOidcClients.namedConfig.apply.scopes"
+msgstr "This client's scopes will be deleted: {0}"
+
+msgid "information.Oa4mpOidcClients.namedConfig.remove"
+msgstr "The scopes, Claims, authorization rules and access token format the Named Configuration \"{0}\" provides will stop. The client will start over the way a newly created client does: with the openid scope only, Require Active Status on, and no JWT access tokens."
+
+msgid "information.Oa4mpOidcClients.namedConfig.unchanged"
+msgstr "The client already has that Named Configuration setting, so nothing was changed."
+
 msgid "operation.Oa4mpAccessControls.index"
 msgstr "Editor configuration for {0}"
 
@@ -496,8 +550,23 @@ msgstr "Callbacks for {0}"
 msgid "operation.Oa4mpOidcClientScopes.index"
 msgstr "Edit Scopes for {0}"
 
+msgid "operation.Oa4mpOidcClients.namedConfig"
+msgstr "Named Configuration"
+
+msgid "operation.Oa4mpOidcClients.namedConfig.apply"
+msgstr "Apply Named Configuration \"{0}\""
+
+msgid "operation.Oa4mpOidcClients.namedConfig.remove"
+msgstr "Remove Named Configuration \"{0}\""
+
+msgid "operation.Oa4mpOidcClients.namedConfig.title"
+msgstr "Named Configuration for {0}"
+
 msgid "operation.Oa4mpRefreshTokens.index"
 msgstr "Refresh Token Configuration for {0}"
+
+msgid "operation.confirm"
+msgstr "Confirm"
 
 msgid "operation.continue"
 msgstr "Continue"
@@ -528,6 +597,9 @@ msgstr "Callback Updated"
 
 msgid "result.Oa4mpOidcClientScopes.saved"
 msgstr "Scopes Saved"
+
+msgid "result.Oa4mpOidcClients.namedConfig.saved"
+msgstr "Named Configuration Updated"
 
 msgid "result.Oa4mpRefreshTokens.saved"
 msgstr "Refresh Token Configuration Updated"
