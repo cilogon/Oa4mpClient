@@ -11,6 +11,12 @@ use. The edition for Registry 4.x, in production, is on `main`.
 
 ## Documentation
 
+- **[User manual (Registry 5)](docs/oidc-client-plugin-manual-registry5.md)**
+  -- for CO administrators, managers and editors who create and manage OIDC
+  clients.
+- **[Operator instructions (Registry 5)](docs/operator-install-registry5.md)**
+  -- installing and activating the plugin, its environment variables, Admin
+  client setup, menu links, and the rules that keep OA4MP and DynamoDB safe.
 - **[CONCEPTS.md](CONCEPTS.md)** -- the project's glossary of domain terms.
 - **[cfg format reference](cfg_format.md)** -- the structure of the OA4MP server
   `cfg` JSON the plugin marshals for a client.
@@ -19,7 +25,7 @@ use. The edition for Registry 4.x, in production, is on `main`.
 - **[CHANGELOG.md](CHANGELOG.md)** -- release notes.
 
 The Registry 4 user manual, `docs/oidc-client-plugin-manual.md`, describes the
-behavior this edition carries over; a Registry 5 edition of it will follow.
+edition on `main`.
 
 ## Installation
 
@@ -33,4 +39,6 @@ cd /srv/comanage-registry/app
 ```
 
 Activation creates the plugin's tables. An Admin client is then added in a CO as
-a Server of type `Oa4mpClient.Oa4mpAdminClients`.
+a Server of type `Oa4mpClient.Oa4mpAdminClients`. The
+[operator instructions](docs/operator-install-registry5.md) give the full
+procedure.
