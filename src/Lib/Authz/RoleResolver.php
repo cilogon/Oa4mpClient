@@ -103,6 +103,13 @@ class RoleResolver
   public const OIDC_CLIENT = 'oidcClient';
 
   /**
+   * The links the plugin offers Registry's menus. Each action is a
+   * placement: "main" for the CO main menu, "configuration" for the CO
+   * configuration page, and "platform" for the platform menu.
+   */
+  public const MENU = 'menu';
+
+  /**
    * A platform administrator whom the allowlist, when set, names.
    */
   private const OA4MP_ADMIN = 'oa4mpAdmin';
@@ -116,6 +123,11 @@ class RoleResolver
    * An administrator of the CO.
    */
   private const CO_ADMIN = 'coAdmin';
+
+  /**
+   * An administrator of a CO that has an Admin client.
+   */
+  private const CO_ADMIN_WITH_ADMIN_CLIENT = 'coAdminWithAdminClient';
 
   /**
    * A member of the management group of any Admin client in the CO.
@@ -169,6 +181,21 @@ class RoleResolver
       'manage' => [self::PLATFORM_ADMIN, self::CO_ADMIN, self::MANAGER_OF_CLIENT, self::EDITOR_OF_CLIENT],
       'view' => [self::PLATFORM_ADMIN, self::CO_ADMIN, self::MANAGER_OF_CLIENT, self::EDITOR_OF_CLIENT],
     ],
+    // Who sees each link, as cmPluginMenus() and menusFor() in
+    // Model/Oa4mpClient.php decided in 7.0.0. Each audience is a subset of
+    // those its page lets in, so a link never leads to a refusal.
+    self::MENU => [
+      // The OIDC clients index. Platform administrators get it in every CO;
+      // a CO administrator only where the CO has an Admin client, and has the
+      // configuration link everywhere.
+      'main' => [self::PLATFORM_ADMIN, self::CO_ADMIN_WITH_ADMIN_CLIENT, self::MANAGER, self::EDITOR_OF_ANY_CLIENT],
+      // The OIDC clients index, for those core shows the configuration page.
+      'configuration' => [self::PLATFORM_ADMIN, self::CO_ADMIN],
+      // The Admin client index. 7.0.0 showed it to every platform
+      // administrator and refused the page to one the allowlist leaves out;
+      // here the link follows the page.
+      'platform' => [self::OA4MP_ADMIN],
+    ],
   ];
 
   /**
@@ -178,6 +205,7 @@ class RoleResolver
     self::ADMIN_CLIENT => ['delete', 'delegate', 'edit', 'view'],
     self::NAMED_CONFIG => ['delete', 'edit', 'view'],
     self::OIDC_CLIENT => ['delete', 'edit', 'manage', 'view'],
+    self::MENU => [],
   ];
 
   /**
@@ -226,7 +254,7 @@ class RoleResolver
    * An action on a record is judged in the record's own CO. When the caller
    * also names a CO, a record from any other CO is refused.
    *
-   * @param string   $subject ADMIN_CLIENT, NAMED_CONFIG or OIDC_CLIENT
+   * @param string   $subject ADMIN_CLIENT, NAMED_CONFIG, OIDC_CLIENT or MENU
    * @param string   $action  An action RULES lists for the subject
    * @param int|null $coId    The CO of the request, if any
    * @param int|null $id      The record's id, for an action on a record
@@ -285,6 +313,8 @@ class RoleResolver
         return $this->auth->isPlatformAdmin();
       case self::CO_ADMIN:
         return $this->auth->isCoAdmin($coId);
+      case self::CO_ADMIN_WITH_ADMIN_CLIENT:
+        return $coId !== null && !empty($this->adminClientIds(coId: $coId)) && $this->auth->isCoAdmin($coId);
       case self::MANAGER:
         return $coId !== null && $this->isManager(coId: $coId);
       case self::MANAGER_OF_CLIENT:
