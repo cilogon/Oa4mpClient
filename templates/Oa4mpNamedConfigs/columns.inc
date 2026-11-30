@@ -27,8 +27,6 @@
 
 declare(strict_types=1);
 
-// The Named configurations of one Admin client.
-
 $indexColumns = [
   'config_name' => [
     'type' => 'link',

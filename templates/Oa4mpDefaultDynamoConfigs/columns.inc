@@ -27,9 +27,6 @@
 
 declare(strict_types=1);
 
-// An Admin client has at most one Default configuration; this tab lists it,
-// or offers to add it.
-
 $indexColumns = [
   'table_name' => [
     'type' => 'link',

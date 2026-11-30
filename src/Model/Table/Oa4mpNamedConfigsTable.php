@@ -187,6 +187,21 @@ class Oa4mpNamedConfigsTable extends Table
   }
 
   /**
+   * The stored scope rows of a Named configuration, oldest first.
+   *
+   * @param int $id Named configuration ID
+   * @return array<int, EntityInterface>
+   */
+  public function storedScopes(int $id): array
+  {
+    return $this->Oa4mpScopes->find()
+      ->where(['oa4mp_named_config_id' => $id])
+      ->orderBy(['id' => 'ASC'])
+      ->all()
+      ->toList();
+  }
+
+  /**
    * Save a Named configuration and make its scopes exactly the ones given,
    * in one transaction. A scope already stored keeps its row; the others are
    * added or deleted. Every scope is checked before anything is written, and
@@ -202,11 +217,7 @@ class Oa4mpNamedConfigsTable extends Table
     $stored = [];
 
     if (!$config->isNew()) {
-      $stored = $scopesTable->find()
-        ->where(['oa4mp_named_config_id' => $config->get('id')])
-        ->orderBy(['id' => 'ASC'])
-        ->all()
-        ->toList();
+      $stored = $this->storedScopes(id: (int)$config->get('id'));
     }
 
     $storedNames = array_map(fn($row) => $row->scope, $stored);

@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Oa4mpClient\Controller;
 
 use App\Controller\StandardPluginController;
+use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Response;
@@ -114,21 +115,8 @@ class Oa4mpDefaultDynamoConfigsController extends StandardPluginController
 
     $obj = $table->newEmptyEntity();
     $obj->set('oa4mp_admin_client_id', $adminClientId, ['guard' => false]);
-    $obj = $this->patchSettings(
-      entity: $obj,
-      fields: Oa4mpDefaultDynamoConfigsTable::SETTINGS_FIELDS,
-      secrets: self::SECRETS
-    );
 
-    if ($table->save($obj)) {
-      $this->Flash->success(__d('result', 'saved'));
-
-      return $this->redirect(['action' => 'edit', $obj->id]);
-    }
-
-    $this->flashErrors($obj);
-
-    return $this->renderForm($obj, 'add');
+    return $this->saveSettings(entity: $obj, action: 'add');
   }
 
   /**
@@ -143,14 +131,25 @@ class Oa4mpDefaultDynamoConfigsController extends StandardPluginController
       return parent::edit($id);
     }
 
-    $table = $this->Oa4mpDefaultDynamoConfigs;
+    return $this->saveSettings(entity: $this->Oa4mpDefaultDynamoConfigs->get((int)$id), action: 'edit');
+  }
+
+  /**
+   * Patch the posted settings into a Default configuration and save it.
+   *
+   * @param EntityInterface $entity The Default configuration
+   * @param string          $action add or edit, the form to show again on errors
+   * @return Response|null
+   */
+  private function saveSettings(EntityInterface $entity, string $action): ?Response
+  {
     $obj = $this->patchSettings(
-      entity: $table->get((int)$id),
+      entity: $entity,
       fields: Oa4mpDefaultDynamoConfigsTable::SETTINGS_FIELDS,
       secrets: self::SECRETS
     );
 
-    if ($table->save($obj)) {
+    if ($this->Oa4mpDefaultDynamoConfigs->save($obj)) {
       $this->Flash->success(__d('result', 'saved'));
 
       return $this->redirect(['action' => 'edit', $obj->id]);
@@ -158,6 +157,6 @@ class Oa4mpDefaultDynamoConfigsController extends StandardPluginController
 
     $this->flashErrors($obj);
 
-    return $this->renderForm($obj, 'edit');
+    return $this->renderForm($obj, $action);
   }
 }

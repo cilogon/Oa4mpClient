@@ -331,13 +331,18 @@ class RoleResolver
    */
   private function recordCoId(string $subject, int $id): ?int
   {
-    try {
-      $coId = $this->fetchTable(self::TABLES[$subject])->findCoForRecord($id);
-    } catch (RecordNotFoundException) {
-      return null;
+    $key = "recordCo.$subject.$id";
+
+    if (!array_key_exists($key, $this->cache)) {
+      try {
+        $coId = $this->fetchTable(self::TABLES[$subject])->findCoForRecord($id);
+        $this->cache[$key] = $coId === null ? null : (int)$coId;
+      } catch (RecordNotFoundException) {
+        $this->cache[$key] = null;
+      }
     }
 
-    return $coId === null ? null : (int)$coId;
+    return $this->cache[$key];
   }
 
   /**
@@ -444,20 +449,20 @@ class RoleResolver
       return false;
     }
 
-    $groupIds = $this->fetchTable(self::TABLES[self::ADMIN_CLIENT])->find()
-      ->select(['manage_group_id'])
-      ->where(['id IN' => $adminClientIds, 'manage_group_id IS NOT' => null])
-      ->all()
-      ->extract('manage_group_id')
-      ->toList();
+    $key = "manager.$coId";
 
-    foreach (array_unique($groupIds) as $groupId) {
-      if ($this->isMember(coId: $coId, groupId: (int)$groupId)) {
-        return true;
-      }
+    if (!array_key_exists($key, $this->cache)) {
+      $groupIds = $this->fetchTable(self::TABLES[self::ADMIN_CLIENT])->find()
+        ->select(['manage_group_id'])
+        ->where(['id IN' => $adminClientIds, 'manage_group_id IS NOT' => null])
+        ->all()
+        ->extract('manage_group_id')
+        ->toList();
+
+      $this->cache[$key] = $this->isMemberOfAny(coId: $coId, groupIds: $groupIds);
     }
 
-    return false;
+    return $this->cache[$key];
   }
 
   /**
@@ -468,11 +473,17 @@ class RoleResolver
    */
   private function editorGroupId(int $clientId): ?int
   {
-    $control = $this->fetchTable('Oa4mpClient.Oa4mpAccessControls')->find()
-      ->where(['oa4mp_oidc_client_id' => $clientId])
-      ->first();
+    $key = "editorGroup.$clientId";
 
-    return empty($control->group_id) ? null : (int)$control->group_id;
+    if (!array_key_exists($key, $this->cache)) {
+      $control = $this->fetchTable('Oa4mpClient.Oa4mpAccessControls')->find()
+        ->where(['oa4mp_oidc_client_id' => $clientId])
+        ->first();
+
+      $this->cache[$key] = empty($control->group_id) ? null : (int)$control->group_id;
+    }
+
+    return $this->cache[$key];
   }
 
   /**
@@ -490,24 +501,39 @@ class RoleResolver
       return false;
     }
 
-    $clientIds = $this->fetchTable(self::TABLES[self::OIDC_CLIENT])->find()
-      ->select(['id'])
-      ->where(['oa4mp_admin_client_id IN' => $adminClientIds])
-      ->all()
-      ->extract('id')
-      ->toList();
+    $key = "editorOfAny.$coId";
 
-    if (empty($clientIds)) {
-      return false;
+    if (!array_key_exists($key, $this->cache)) {
+      $clientIds = $this->fetchTable(self::TABLES[self::OIDC_CLIENT])->find()
+        ->select(['id'])
+        ->where(['oa4mp_admin_client_id IN' => $adminClientIds])
+        ->all()
+        ->extract('id')
+        ->toList();
+
+      $groupIds = empty($clientIds) ? [] : $this->fetchTable('Oa4mpClient.Oa4mpAccessControls')->find()
+        ->select(['group_id'])
+        ->where(['oa4mp_oidc_client_id IN' => $clientIds, 'group_id IS NOT' => null])
+        ->all()
+        ->extract('group_id')
+        ->toList();
+
+      $this->cache[$key] = $this->isMemberOfAny(coId: $coId, groupIds: $groupIds);
     }
 
-    $groupIds = $this->fetchTable('Oa4mpClient.Oa4mpAccessControls')->find()
-      ->select(['group_id'])
-      ->where(['oa4mp_oidc_client_id IN' => $clientIds, 'group_id IS NOT' => null])
-      ->all()
-      ->extract('group_id')
-      ->toList();
+    return $this->cache[$key];
+  }
 
+  /**
+   * Whether the logged-in person is a current member of any of some groups
+   * in a CO.
+   *
+   * @param int               $coId     CO ID
+   * @param array<int, mixed> $groupIds Group IDs, possibly repeated
+   * @return bool
+   */
+  private function isMemberOfAny(int $coId, array $groupIds): bool
+  {
     foreach (array_unique($groupIds) as $groupId) {
       if ($this->isMember(coId: $coId, groupId: (int)$groupId)) {
         return true;

@@ -118,7 +118,6 @@ class Oa4mpNamedConfigsController extends StandardPluginController
 
     $resolver = new RoleResolver(auth: $this->RegistryAuth);
 
-    // The Admin client must exist, and its CO is where the definition lives.
     if (
       !$resolver->allows(subject: RoleResolver::NAMED_CONFIG, action: 'add')
       || !$resolver->allows(subject: RoleResolver::ADMIN_CLIENT, action: 'edit', id: $adminClientId)
@@ -231,12 +230,10 @@ class Oa4mpNamedConfigsController extends StandardPluginController
       return [ScopeEnum::OPENID];
     }
 
-    return $this->Oa4mpNamedConfigs->Oa4mpScopes->find()
-      ->where(['oa4mp_named_config_id' => $entity->get('id')])
-      ->orderBy(['id' => 'ASC'])
-      ->all()
-      ->extract('scope')
-      ->toList();
+    return array_map(
+      fn(EntityInterface $row): string => $row->scope,
+      $this->Oa4mpNamedConfigs->storedScopes(id: (int)$entity->get('id'))
+    );
   }
 
   /**

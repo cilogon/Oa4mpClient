@@ -27,8 +27,6 @@
 
 declare(strict_types=1);
 
-// The index lists the Admin clients of every CO, for the platform menu.
-
 $indexColumns = [
   'server_id' => [
     'type' => 'link',
