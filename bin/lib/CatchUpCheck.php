@@ -79,14 +79,12 @@ class CatchUpCheck
     $rows = [];
     $problems = [];
     $inTable = false;
-    $seenTable = false;
 
     foreach (explode("\n", $markdown) as $number => $line) {
       $line = trim($line);
 
       if (!str_starts_with($line, '|')) {
         if ($inTable) {
-          // The record ends at the first line that is not a table row.
           break;
         }
 
@@ -96,15 +94,13 @@ class CatchUpCheck
       $cells = self::cells($line);
 
       if (!$inTable) {
-        if (!$seenTable && strcasecmp($cells[0], 'Merge') === 0) {
+        if (strcasecmp($cells[0], 'Merge') === 0) {
           $inTable = true;
-          $seenTable = true;
         }
 
         continue;
       }
 
-      // The separator row under the header.
       if (preg_match('/^\|[\s:|-]+\|$/', $line)) {
         continue;
       }
@@ -133,7 +129,7 @@ class CatchUpCheck
       ];
     }
 
-    if (!$seenTable) {
+    if (!$inTable) {
       $problems[] = "the record has no table whose first column is 'Merge'";
     }
 

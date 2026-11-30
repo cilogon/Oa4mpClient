@@ -60,7 +60,6 @@ $pluginRoot = dirname(__DIR__);
 $loader = require $registryRoot . '/vendor/autoload.php';
 $loader->addPsr4('Oa4mpClient\\', $pluginRoot . '/src/');
 $loader->addPsr4('Oa4mpClient\\Test\\', $pluginRoot . '/tests/');
-// Command-line tools keep their framework-free classes beside them.
 $loader->addPsr4('Oa4mpClient\\Tool\\', $pluginRoot . '/bin/lib/');
 
 if ($suite === 'unit') {

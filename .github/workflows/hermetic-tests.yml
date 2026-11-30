@@ -103,7 +103,7 @@ jobs:
         # Reports without gating: main moves on its own, so a change merged
         # there must not turn every open pull request here red. The check
         # must pass before a Registry 5 release is tagged; see
-        # docs/release-checklist-registry5.md. Uses the runner's PHP.
+        # docs/release-checklist-registry5.md.
         run: |
           php --version | head -n 1
           status=0
