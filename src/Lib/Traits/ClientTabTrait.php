@@ -80,11 +80,28 @@ trait ClientTabTrait
 
     $response = parent::beforeRender($event);
 
-    if ($client !== null) {
-      $this->set('vv_title', __d('oa4mp_client', 'operation.' . $this->getName() . '.index', [$client->get('name')]));
+    $titleAction = $this->tabTitleAction(action: (string)$this->request->getParam('action'));
+
+    if ($client !== null && $titleAction !== null) {
+      $this->set(
+        'vv_title',
+        __d('oa4mp_client', 'operation.' . $this->getName() . '.' . $titleAction, [$client->get('name')])
+      );
     }
 
     return $response;
+  }
+
+  /**
+   * The action whose title names the page, or null to keep core's title.
+   * A tab has one page, titled as its index whatever the action.
+   *
+   * @param string $action The requested action
+   * @return string|null
+   */
+  protected function tabTitleAction(string $action): ?string
+  {
+    return 'index';
   }
 
   /**

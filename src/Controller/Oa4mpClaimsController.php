@@ -32,7 +32,6 @@ namespace Oa4mpClient\Controller;
 use App\Controller\StandardPluginController;
 use App\Lib\Enum\SuspendableStatusEnum;
 use Cake\Datasource\EntityInterface;
-use Cake\Event\EventInterface;
 use Cake\Http\Response;
 use Cake\ORM\Query\SelectQuery;
 use Oa4mpClient\Lib\Oa4mp\CfgContract;
@@ -98,38 +97,14 @@ class Oa4mpClaimsController extends StandardPluginController
   private const SSH_KEY_TYPE_ENUM = '\SshKeyAuthenticator\Lib\Enum\SshKeyTypeEnum';
 
   /**
-   * Callback run prior to the request render: name the client in the
-   * breadcrumbs, tell the tab bar about the client, and title the pages
-   * after it.
+   * The Claims tab titles its add and edit pages as well as its index.
    *
-   * @param EventInterface $event Cake Event
-   * @return \Cake\Http\Response|null
+   * @param string $action The requested action
+   * @return string|null
    */
-  public function beforeRender(EventInterface $event): ?\Cake\Http\Response
+  protected function tabTitleAction(string $action): ?string
   {
-    $link = $this->getPrimaryLink(true);
-    $client = null;
-
-    if (($link->attr ?? null) === 'oa4mp_oidc_client_id' && !empty($link->value)) {
-      $clients = $this->fetchTable('Oa4mpClient.Oa4mpOidcClients');
-      $client = $clients->get((int)$link->value);
-
-      $this->set('vv_bc_parent_obj', $client);
-      $this->set('vv_bc_parent_displayfield', $clients->getDisplayField());
-      $this->set('vv_bc_parent_primarykey', $clients->getPrimaryKey());
-      $this->set('vv_tab_public_client', (bool)$client->get('public_client'));
-      $this->set('vv_tab_named_config_applied', !empty($client->get('oa4mp_named_config_id')));
-    }
-
-    $response = parent::beforeRender($event);
-
-    $action = $this->request->getParam('action');
-
-    if ($client !== null && in_array($action, ['add', 'edit', 'index'], true)) {
-      $this->set('vv_title', __d('oa4mp_client', 'operation.Oa4mpClaims.' . $action, [$client->get('name')]));
-    }
-
-    return $response;
+    return in_array($action, ['add', 'edit', 'index'], true) ? $action : null;
   }
 
   /**
