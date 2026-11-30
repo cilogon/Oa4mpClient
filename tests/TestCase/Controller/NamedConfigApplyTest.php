@@ -380,10 +380,10 @@ class NamedConfigApplyTest extends TestCase
 
   /**
    * While a Named configuration is applied, a direct request to the Scopes,
-   * Access Token or Authorization tab is refused on GET and POST, before
-   * anything is sent or stored, and the person is sent to the Named
-   * configuration page. (The Claims tab must refuse in the same way.) The
-   * tabs it does not replace still open.
+   * Claims, Access Token, Authorization or DynamoDB configuration tab is
+   * refused on GET and POST, before anything is sent or stored, and the
+   * person is sent to the Named configuration page. The tabs it does not
+   * replace still open.
    *
    * @return void
    */
@@ -393,6 +393,15 @@ class NamedConfigApplyTest extends TestCase
     $id = $this->appliedClient(configId: $configId);
     $posts = [
       'oa4mp-oidc-client-scopes' => ['scopes' => ['profile']],
+      'oa4mp-claims' => [],
+      'oa4mp-claims/add' => [
+        'claim_name' => 'eppn',
+        'source_model' => 'Identifier',
+        'source_model_claim_value_field' => 'identifier',
+        'claim_value_json_format' => 'string',
+        'constraints' => ['Identifier' => ['type' => 'eppn']],
+      ],
+      'oa4mp-dynamo-configs' => ['aws_region' => 'us-east-2', 'table_name' => 'other'],
       'oa4mp-access-tokens' => ['is_jwt' => '1'],
       'oa4mp-authorizations' => ['require_active' => '1'],
     ];

@@ -366,10 +366,10 @@ class Oa4mpOidcClientsController extends StandardPluginController
       return $this->renderForm($client, 'edit');
     }
 
-    // The client's own DynamoDB configuration is a copy of the Admin
-    // client's Default configuration, taken when the client was created.
-    // Bring it forward so a credential rotated on the Admin client reaches
-    // this client's cfg, as release 7.0.0 does.
+    // Unless the client has a DynamoDB configuration of its own, its row is
+    // a copy of the Admin client's Default configuration, taken when the
+    // client was created. Bring the copy forward so a credential rotated on
+    // the Admin client reaches this client's cfg, as release 7.0.0 does.
     $dynamo = $this->refreshedDynamoConfig(client: $client, adminClient: $adminClient);
 
     $newData = $curData;
@@ -1057,11 +1057,13 @@ class Oa4mpOidcClientsController extends StandardPluginController
   }
 
   /**
-   * The client's own DynamoDB configuration with the Admin client's Default
-   * values, or null when there is nothing to bring forward: the client has
-   * no configuration of its own, the Admin client has no Default
-   * configuration, or the values already match. Ported from
-   * refreshedFromAdminDefault() in release 7.0.0.
+   * The client's copy of the DynamoDB Default configuration with the Admin
+   * client's Default values, or null when there is nothing to bring
+   * forward: the client has no copy, its configuration is its own (entered
+   * on its DynamoDB configuration tab, which nothing overwrites), the Admin
+   * client has no Default configuration, or the values already match.
+   * Ported from refreshedFromAdminDefault() in release 7.0.0, where every
+   * per-client configuration was such a copy.
    *
    * @param EntityInterface $client      The stored client
    * @param EntityInterface $adminClient Its Admin client
@@ -1075,6 +1077,7 @@ class Oa4mpOidcClientsController extends StandardPluginController
     if (
       !$own instanceof EntityInterface
       || empty($own->get('aws_region'))
+      || !empty($own->get('own_configuration'))
       || !$default instanceof EntityInterface
       || empty($default->get('aws_region'))
     ) {

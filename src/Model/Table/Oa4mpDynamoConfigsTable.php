@@ -34,17 +34,33 @@ use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
 /**
- * An OIDC client's own DynamoDB configuration, used in place of its Admin
+ * An OIDC client's DynamoDB configuration, used in place of its Admin
  * client's Default configuration.
+ *
+ * A row is one of two things. A new client gets a copy of the Default
+ * configuration, as in release 7.0.0, and that copy follows the Default: an
+ * edit of the client brings it forward from the Default (the 7.0.0 refresh
+ * rule). A configuration entered for the client on its DynamoDB
+ * configuration tab is the client's own (own_configuration), and nothing
+ * overwrites it from the Default.
  */
 class Oa4mpDynamoConfigsTable extends Table
 {
   use \App\Lib\Traits\CoLinkTrait;
   use \App\Lib\Traits\LabeledLogTrait;
+  use \App\Lib\Traits\PermissionsTrait;
   use \App\Lib\Traits\PrimaryLinkTrait;
   use \App\Lib\Traits\TableMetaTrait;
   use \App\Lib\Traits\ValidationTrait;
+  use \Oa4mpClient\Lib\Traits\ClientTabPermissionsTrait;
   use \Oa4mpClient\Lib\Traits\DynamoConfigValidationTrait;
+  use \Oa4mpClient\Lib\Traits\TrimsFieldsTrait;
+
+  /**
+   * The settings entered on the client's DynamoDB configuration tab, the
+   * same as on the Default configuration page.
+   */
+  public const SETTINGS_FIELDS = Oa4mpDefaultDynamoConfigsTable::SETTINGS_FIELDS;
 
   /**
    * Perform Cake Model initialization.
@@ -67,6 +83,14 @@ class Oa4mpDynamoConfigsTable extends Table
 
     $this->setPrimaryLink('Oa4mpClient.oa4mp_oidc_client_id');
     $this->setRequiresCO(true);
+
+    // The secret is kept as typed; a space around any other setting is
+    // never intended.
+    $this->setTrimmedFields(array_values(array_diff(self::SETTINGS_FIELDS, ['aws_secret_access_key'])));
+
+    // Edited on a tab of the OIDC client, by whoever may manage the client,
+    // who may also return the client to the Default configuration.
+    $this->setClientTabPermissions(tableActions: ['useDefault']);
   }
 
   /**
@@ -101,6 +125,11 @@ class Oa4mpDynamoConfigsTable extends Table
     $validator->notEmptyString('oa4mp_oidc_client_id');
 
     $this->addDynamoConfigValidation($validator);
+
+    $validator->add('own_configuration', [
+      'content' => ['rule' => 'boolean'],
+    ]);
+    $validator->allowEmptyString('own_configuration');
 
     return $validator;
   }

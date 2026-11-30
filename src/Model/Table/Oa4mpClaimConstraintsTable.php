@@ -43,6 +43,7 @@ class Oa4mpClaimConstraintsTable extends Table
   use \App\Lib\Traits\PrimaryLinkTrait;
   use \App\Lib\Traits\TableMetaTrait;
   use \App\Lib\Traits\ValidationTrait;
+  use \Oa4mpClient\Lib\Traits\TrimsFieldsTrait;
 
   /**
    * Perform Cake Model initialization.
@@ -65,6 +66,9 @@ class Oa4mpClaimConstraintsTable extends Table
 
     $this->setPrimaryLink('Oa4mpClient.oa4mp_claim_id');
     $this->setRequiresCO(true);
+
+    // Written only with their Claim, on the Claims tab.
+    $this->setTrimmedFields(['constraint_field', 'constraint_value']);
   }
 
   /**

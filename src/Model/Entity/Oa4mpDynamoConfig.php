@@ -41,12 +41,14 @@ class Oa4mpDynamoConfig extends Entity
 
   /**
    * Posted data may set the settings, never the record's id, the link to
-   * its parent, or the fields Registry manages.
+   * its parent, the fields Registry manages, or whether the configuration
+   * is the client's own (only the DynamoDB configuration tab sets that).
    *
    * @var array<string, bool>
    */
   protected array $_accessible = [
     '*' => true,
+    'own_configuration' => false,
     'id' => false,
     'oa4mp_oidc_client_id' => false,
     'oa4mp_oidc_client' => false,

@@ -52,16 +52,18 @@ trait ClientTabPermissionsTrait
   /**
    * Give the table the permissions of an OIDC client tab.
    *
+   * @param array<int, string> $tableActions Further actions of the tab's
+   *        page, allowed to whoever may use the tab
    * @return void
    */
-  protected function setClientTabPermissions(): void
+  protected function setClientTabPermissions(array $tableActions = []): void
   {
     $this->setPermissions(function (
       ServerRequest $request,
       RegistryAuthComponent $auth,
       ?int $id,
       string $context
-    ): array {
+    ) use ($tableActions): array {
       if ($context !== 'ui') {
         return ['entity' => [], 'table' => []];
       }
@@ -93,7 +95,7 @@ trait ClientTabPermissionsTrait
         'table' => [
           'add' => false,
           'index' => $mayManage,
-        ],
+        ] + array_fill_keys($tableActions, $mayManage),
       ];
     });
   }
