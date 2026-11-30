@@ -847,6 +847,153 @@ class Oa4mpClaimsControllerTest extends TestCase
   }
 
   /**
+   * A signed-in member with no role on a client is refused its Claims and
+   * DynamoDB configuration pages on GET and POST, and an editor of one
+   * client is refused the other client's DynamoDB configuration. Nothing is
+   * sent and nothing changes.
+   *
+   * @return void
+   */
+  public function testAPersonWhoMayNotManageTheClientIsRefusedTheNewTabs(): void
+  {
+    $id = $this->storedClient(adminClientId: $this->adminClient->id, name: 'Managed client');
+    $other = $this->storedClient(adminClientId: $this->adminClient->id, name: 'Other client');
+    $this->getTableLocator()->get('Oa4mpClient.Oa4mpDynamoConfigs')->updateAll(
+      ['own_configuration' => true],
+      ['oa4mp_oidc_client_id' => $other]
+    );
+    $before = [$this->reloadClient($id), $this->reloadClient($other)];
+
+    $member = $this->login('member');
+    $this->createPerson(coId: $this->coId, login: $member);
+    $editors = $this->createGroup(coId: $this->coId, name: 'Editors');
+    $this->setEditorGroup(clientId: $id, groupId: $editors);
+    $editor = $this->login('editor');
+    $this->createPerson(coId: $this->coId, login: $editor, groupIds: [$editors]);
+
+    $dynamoPost = ['oa4mp_oidc_client_id' => (string)$other] + static::$dynamoSettings;
+
+    foreach ([$member => [$id, $other], $editor => [$other]] as $login => $clients) {
+      $this->signIn($login);
+
+      foreach ($clients as $clientId) {
+        $this->answer();
+        $this->getPage($this->claims('index', $clientId));
+        $this->assertRedirectNotContains('/oa4mp-client/', "$login claims index");
+        $this->getPage($this->claims('add', $clientId));
+        $this->assertRedirectNotContains('/oa4mp-client/', "$login claims add");
+        $this->postForm(
+          $this->claims('add', $clientId),
+          $this->claimForm(clientId: $clientId, claim: self::identifierClaim() + [
+            'Oa4mpClientClaimConstraint' => [['constraint_field' => 'type', 'constraint_value' => 'eppn']],
+            'source_model' => 'Identifier',
+          ])
+        );
+        $this->assertRedirectNotContains('/oa4mp-client/', "$login claims add post");
+        $this->getPage($this->dynamo($clientId));
+        $this->assertRedirectNotContains('/oa4mp-client/', "$login dynamo index");
+        $this->postForm($this->dynamo($clientId), ['oa4mp_oidc_client_id' => (string)$clientId] + $dynamoPost);
+        $this->assertRedirectNotContains('/oa4mp-client/', "$login dynamo post");
+        $this->postForm($this->dynamo($clientId, 'use-default'), ['oa4mp_oidc_client_id' => (string)$clientId]);
+        $this->assertRedirectNotContains('/oa4mp-client/', "$login use-default");
+        $this->assertSame([], $this->transport->requests, "$login sent nothing");
+      }
+    }
+
+    foreach ([$id, $other] as $i => $clientId) {
+      $after = $this->reloadClient($clientId);
+      $this->assertSame([], $after->oa4mp_claims);
+      $this->assertEquals($before[$i]->oa4mp_dynamo_config->toArray(), $after->oa4mp_dynamo_config->toArray());
+    }
+  }
+
+  /**
+   * Returning to the Default does nothing for a client that already uses
+   * it, and keeps the client's own configuration when the Admin client has
+   * no Default to return to. Saving the own configuration again with the
+   * secret left blank keeps the stored secret and still sends it.
+   *
+   * @return void
+   */
+  public function testUseDefaultBranchesAndAKeptSecret(): void
+  {
+    $configs = $this->getTableLocator()->get('Oa4mpClient.Oa4mpDynamoConfigs');
+
+    // A client on a copy of the Default.
+    $copy = $this->storedClient(adminClientId: $this->adminClient->id, name: 'Copy client');
+    $copyRow = $this->reloadClient($copy)->oa4mp_dynamo_config->toArray();
+    $this->answer();
+    $this->postForm($this->dynamo($copy, 'use-default'), ['oa4mp_oidc_client_id' => (string)$copy]);
+    $this->assertRedirectContains($this->dynamo($copy));
+    $this->assertStringContainsString('reads its claims with its OA4MP Admin Client', $this->flashText());
+    $this->assertSame([], $this->transport->requests);
+    $this->assertEquals($copyRow, $this->reloadClient($copy)->oa4mp_dynamo_config->toArray());
+
+    // A client with its own configuration under an Admin client with no Default.
+    $bare = $this->createAdminClient(coId: $this->coId, settings: static::$adminSettings);
+    $own = $this->storedClient(adminClientId: $bare->id, name: 'Own client');
+    $configs->updateAll(['own_configuration' => true], ['oa4mp_oidc_client_id' => $own]);
+    $ownRow = $this->reloadClient($own)->oa4mp_dynamo_config->toArray();
+    $this->answer();
+    $this->postForm($this->dynamo($own, 'use-default'), ['oa4mp_oidc_client_id' => (string)$own]);
+    $this->assertRedirectContains($this->dynamo($own));
+    $this->assertStringContainsString('has no DynamoDB Default Configuration to return to', $this->flashText());
+    $this->assertSame([], $this->transport->requests);
+    $this->assertEquals($ownRow, $this->reloadClient($own)->oa4mp_dynamo_config->toArray());
+
+    // Saving that own configuration again with a blank secret keeps it.
+    $configs->updateAll(
+      ['aws_secret_access_key' => 'placeholder-aws-secret-kept'],
+      ['oa4mp_oidc_client_id' => $own]
+    );
+    $this->answer($this->inSyncRead(id: $own), FakeTransport::answer(status: 200, body: '{}'));
+    $this->postForm($this->dynamo($own), [
+      'oa4mp_oidc_client_id' => (string)$own,
+      'table_name' => 'renamed-table',
+      'aws_secret_access_key' => '',
+    ] + static::$dynamoSettings);
+
+    $this->assertRedirectContains($this->dynamo($own), $this->flashText());
+    $this->assertCount(2, $this->transport->requests);
+    $sent = (string)$this->transport->requests[1]['body'];
+    $this->assertStringContainsString('renamed-table', $sent);
+    $this->assertStringContainsString('placeholder-aws-secret-kept', $sent);
+    $stored = $this->reloadClient($own)->oa4mp_dynamo_config;
+    $this->assertSame('renamed-table', $stored->table_name);
+    $this->assertSame('placeholder-aws-secret-kept', $stored->aws_secret_access_key);
+  }
+
+  /**
+   * When OA4MP refuses a Claim or DynamoDB configuration change, the form
+   * is shown again with what was typed and nothing is stored.
+   *
+   * @return void
+   */
+  public function testRefusedWritesOnTheNewTabsStoreNothing(): void
+  {
+    $id = $this->storedClient(adminClientId: $this->adminClient->id);
+    $claim = self::identifierClaim(name: 'refused_claim') + [
+      'Oa4mpClientClaimConstraint' => [['constraint_field' => 'type', 'constraint_value' => 'eppn']],
+    ];
+    $refusal = FakeTransport::answer(status: 500, body: 'Internal Server Error', contentType: 'text/html');
+
+    $this->answer($this->inSyncRead(id: $id), $refusal);
+    $this->postForm($this->claims('add', $id), $this->claimForm(clientId: $id, claim: $claim));
+    $this->assertNoRedirect();
+    $this->assertStringContainsString('Unable to edit OIDC client', $this->flashText());
+    $this->assertResponseContains('refused_claim');
+    $this->assertSame([], $this->reloadClient($id)->oa4mp_claims);
+
+    $before = $this->reloadClient($id)->oa4mp_dynamo_config->toArray();
+    $this->answer($this->inSyncRead(id: $id), $refusal);
+    $this->postForm($this->dynamo($id), ['oa4mp_oidc_client_id' => (string)$id, 'table_name' => 'refused-table']
+      + static::$dynamoSettings);
+    $this->assertNoRedirect();
+    $this->assertStringContainsString('Unable to edit OIDC client', $this->flashText());
+    $this->assertEquals($before, $this->reloadClient($id)->oa4mp_dynamo_config->toArray());
+  }
+
+  /**
    * A confidential client's tab bar has the Claims and DynamoDB
    * configuration tabs. A public client's has neither, and their pages are
    * refused on GET and POST before anything is sent, as they are while a
