@@ -38,6 +38,7 @@ use Cake\Console\TestSuite\StubConsoleOutput;
 use Cake\Database\Connection;
 use Cake\Datasource\ConnectionManager;
 use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
 use Cake\Log\Log;
 use Cake\TestSuite\TestCase;
 use Oa4mpClient\Command\ImportCommand;
@@ -51,6 +52,7 @@ use Oa4mpClient\Lib\Oa4mp\TransportSeam;
 use Oa4mpClient\Oa4mpClientPlugin;
 use Oa4mpClient\Test\TestCase\Support\RegistryRecordsTrait;
 use Oa4mpClient\Test\Unit\Oa4mp\FakeTransport;
+use Throwable;
 
 /**
  * The import of a Registry 4 deployment's plugin records, run as an operator
@@ -482,26 +484,103 @@ class ImportCommandTest extends TestCase
 
   /**
    * A failure partway through the writes leaves no plugin row behind: the
-   * second Admin client's name is too long for a Registry 5 Server
-   * description, after the first Admin client and its clients are written.
+   * second Callback save fails, after the Admin client and the first client
+   * are written.
    *
    * @return void
    */
   public function testAFailurePartwayThroughLeavesNoPluginRowBehind(): void
   {
     $answers = $this->inSyncAnswers();
+    $before = $this->rowCounts();
+    $saves = 0;
+    $this->getTableLocator()->get('Oa4mpClient.Oa4mpCallbacks')->getEventManager()->on(
+      'Model.beforeSave',
+      function (EventInterface $event) use (&$saves): void {
+        if (++$saves === 2) {
+          $event->stopPropagation();
+          $event->setResult(false);
+        }
+      }
+    );
+
+    $this->answer(...array_values($answers));
+    $this->runCommand('oa4mp_client import --execute');
+
+    $this->assertSame(2, $saves);
+    $this->assertExitCode(Command::CODE_ERROR);
+    $this->assertErrorContains('The import failed and was rolled back; nothing was imported');
+    $this->assertSame($before, $this->rowCounts());
+  }
+
+  /**
+   * An Admin client whose name is longer than a Registry 5 Server
+   * description holds is refused by the dry run, before anything is written.
+   *
+   * @return void
+   */
+  public function testAnAdminClientNameTooLongForRegistry5IsRefusedByTheDryRun(): void
+  {
     $this->loadRegistry4(sql: "
-      INSERT INTO cm_oa4mp_client_co_admin_clients (id, co_id, serverurl, name, issuer, admin_identifier, secret)
-      VALUES (2, " . $this->coId . ", 'https://oa4mp.example.org/oauth2/oidc-cm', '" . str_repeat('n', 200) . "',
-        'https://oa4mp.example.org', 'admin:second', 'placeholder-second-secret');
+      UPDATE cm_oa4mp_client_co_admin_clients SET name = '" . str_repeat('n', 129) . "' WHERE id = 1;
     ");
+    $this->answer(...array_values($this->inSyncAnswers()));
+    $this->runCommand('oa4mp_client import');
+
+    $this->assertExitCode(Command::CODE_ERROR);
+    $this->assertErrorContains(
+      'its name is 129 characters and a Registry 5 Server description holds 128; shorten it in Registry 4'
+    );
+  }
+
+  /**
+   * A client OA4MP cannot be read for is refused, whether OA4MP answers with
+   * an error or does not answer, and nothing is stored.
+   *
+   * @return void
+   */
+  public function testAClientOa4mpCannotBeReadForIsRefusedAndNothingIsStored(): void
+  {
+    $answers = $this->inSyncAnswers();
+    $answers[2] = FakeTransport::answer(status: 500);
+    $answers[3] = FakeTransport::timeout();
     $before = $this->rowCounts();
 
     $this->answer(...array_values($answers));
     $this->runCommand('oa4mp_client import --execute');
 
     $this->assertExitCode(Command::CODE_ERROR);
-    $this->assertErrorContains('The import failed and was rolled back; nothing was imported');
+    $this->assertErrorContains(
+      'REFUSED: OIDC client "Registry 4 public client"'
+    );
+    $this->assertErrorContains(
+      'the check against OA4MP failed: the OA4MP server answered the client read with status 500'
+    );
+    $this->assertErrorContains('the check against OA4MP failed: the OA4MP server did not answer');
+    $this->assertStringNotContainsString('"Registry 4 full client"', implode("\n", $this->_err->messages()));
+    $this->assertSame($before, $this->rowCounts());
+  }
+
+  /**
+   * A client OA4MP cannot be read for after writing rolls the whole import
+   * back.
+   *
+   * @return void
+   */
+  public function testAFailedReadAfterWritingRollsTheImportBack(): void
+  {
+    $answers = $this->inSyncAnswers();
+    $after = $answers;
+    $after[2] = FakeTransport::answer(status: 500);
+    $before = $this->rowCounts();
+
+    $this->answer(...array_values($answers), ...array_values($after));
+    $this->runCommand('oa4mp_client import --execute');
+
+    $this->assertExitCode(Command::CODE_ERROR);
+    $this->assertErrorContains('NOT VERIFIED: OIDC client "Registry 4 public client"');
+    $this->assertErrorContains('the check against OA4MP failed');
+    $this->assertErrorContains('the import was rolled back; nothing was imported');
     $this->assertSame($before, $this->rowCounts());
   }
 
@@ -669,10 +748,10 @@ class ImportCommandTest extends TestCase
   /**
    * Give the command a fresh fake transport with these answers, in order.
    *
-   * @param array<string, mixed> ...$answers The answers
+   * @param array<string, mixed>|\Throwable ...$answers The answers, or what the transport throws
    * @return void
    */
-  private function answer(array ...$answers): void
+  private function answer(array|Throwable ...$answers): void
   {
     $this->transport = new FakeTransport(...$answers);
     TransportSeam::replace($this->transport);

@@ -78,6 +78,12 @@ class Refusals
   ];
 
   /**
+   * The longest name a Registry 5 Server description holds (the core column
+   * library sizes description at 128); an Admin client's name becomes it.
+   */
+  private const SERVER_DESCRIPTION_SIZE = 128;
+
+  /**
    * The SSH key types of the SshKeyAuthenticator plugin.
    */
   private const SSH_KEY_TYPE_ENUM = '\SshKeyAuthenticator\Lib\Enum\SshKeyTypeEnum';
@@ -193,6 +199,16 @@ class Refusals
       $this->refuse(subject: $subject, reason: 'its CO ' . var_export($coId, true) . ' is not in Registry 5');
 
       return;
+    }
+
+    $nameLength = mb_strlen((string)$admin['description']);
+
+    if ($nameLength > self::SERVER_DESCRIPTION_SIZE) {
+      $this->refuse(
+        subject: $subject,
+        reason: 'its name is ' . $nameLength . ' characters and a Registry 5 Server description holds '
+          . self::SERVER_DESCRIPTION_SIZE . '; shorten it in Registry 4'
+      );
     }
 
     $manageGroupId = $admin['fields']['manage_group_id'];
