@@ -29,17 +29,22 @@ declare(strict_types=1);
 
 namespace Oa4mpClient\Model\Table;
 
+use App\Controller\Component\RegistryAuthComponent;
+use Cake\Datasource\Exception\RecordNotFoundException;
+use Cake\Http\ServerRequest;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
+use Oa4mpClient\Lib\Authz\RoleResolver;
 
 /**
- * The Callback URLs of an OIDC client.
+ * The Callback URLs of an OIDC client, on a tab of the client's page.
  */
 class Oa4mpCallbacksTable extends Table
 {
   use \App\Lib\Traits\CoLinkTrait;
   use \App\Lib\Traits\LabeledLogTrait;
+  use \App\Lib\Traits\PermissionsTrait;
   use \App\Lib\Traits\PrimaryLinkTrait;
   use \App\Lib\Traits\TableMetaTrait;
   use \App\Lib\Traits\ValidationTrait;
@@ -70,6 +75,63 @@ class Oa4mpCallbacksTable extends Table
     $this->setTrimmedFields([
       'url',
     ]);
+
+    // Whoever may manage the OIDC client may manage its Callbacks, as in
+    // release 7.0.0; the role resolver answers. A page about one Callback is
+    // judged by the client that Callback belongs to, and the list and add
+    // pages by the client the request names. The REST API gets no
+    // permissions at all.
+    $this->setPermissions(function (
+      ServerRequest $request,
+      RegistryAuthComponent $auth,
+      ?int $id,
+      string $context
+    ): array {
+      if ($context !== 'ui') {
+        return ['entity' => [], 'table' => []];
+      }
+
+      $resolver = new RoleResolver(auth: $auth);
+      $clientId = null;
+
+      // Registry asks with id 0 for a page about no particular record.
+      if (!empty($id)) {
+        try {
+          $clientId = (int)$this->get($id)->get('oa4mp_oidc_client_id');
+        } catch (RecordNotFoundException) {
+          $clientId = null;
+        }
+      }
+
+      $mayManage = $clientId !== null
+        && $resolver->allows(subject: RoleResolver::OIDC_CLIENT, action: 'manage', id: $clientId);
+
+      // Only a request for this table names its client in the primary link.
+      try {
+        $link = $auth->getController()->getPrimaryLink(true);
+      } catch (\RuntimeException) {
+        $link = new \stdClass();
+      }
+
+      $linkClientId = ($link->attr ?? null) === 'oa4mp_oidc_client_id' && !empty($link->value)
+        ? (int)$link->value
+        : null;
+
+      $mayManageLinked = $linkClientId !== null
+        && $resolver->allows(subject: RoleResolver::OIDC_CLIENT, action: 'manage', id: $linkClientId);
+
+      return [
+        'entity' => [
+          'delete' => $mayManage,
+          'edit' => $mayManage,
+          'view' => $mayManage,
+        ],
+        'table' => [
+          'add' => $mayManageLinked,
+          'index' => $mayManageLinked,
+        ],
+      ];
+    });
   }
 
   /**

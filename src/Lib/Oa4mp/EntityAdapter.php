@@ -224,6 +224,18 @@ class EntityAdapter
   ];
 
   /**
+   * The settings of a DynamoDB configuration, as Registry 4 key => Registry
+   * 5 field. A new client's own configuration is a copy of these from the
+   * Admin client's Default configuration.
+   *
+   * @return array<string, string>
+   */
+  public static function dynamoSettingsMap(): array
+  {
+    return self::DYNAMO_SETTINGS;
+  }
+
+  /**
    * An Admin client in the shape the engine takes as $adminClient:
    * Oa4mpClientCoAdminClient, Oa4mpClientCoNamedConfig (each with its
    * Oa4mpClientCoScope) and DefaultDynamoConfig.
