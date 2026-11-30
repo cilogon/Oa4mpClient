@@ -197,6 +197,130 @@ class CatchUpCheckTest extends TestCase
   }
 
   /**
+   * Two rows for one change hold the check back.
+   */
+  public function testDuplicateRowsFail(): void
+  {
+    $result = $this->checkRecord(
+      $this->record([
+        'aaaaaaa | cilogon/Oa4mpClient#90 | ported | cilogon/Oa4mpClient#100',
+        'aaaaaaa111 | cilogon/Oa4mpClient#90 | ported | cilogon/Oa4mpClient#100',
+      ]),
+      [$this->change(self::SHA_A, 90)]
+    );
+
+    $this->assertFalse($result['passed']);
+    $this->assertSame(
+      ['aaaaaaa cilogon/Oa4mpClient#90 has 2 rows in the record; keep one'],
+      $result['problems']
+    );
+  }
+
+  /**
+   * A row must cite the change's upstream pull request, owner-qualified.
+   */
+  public function testWrongPullRequestCitationFails(): void
+  {
+    $result = $this->checkRecord(
+      $this->record(['aaaaaaa | #90 | ported | cilogon/Oa4mpClient#100']),
+      [$this->change(self::SHA_A, 90)]
+    );
+
+    $this->assertFalse($result['passed']);
+    $this->assertSame(
+      ["aaaaaaa cilogon/Oa4mpClient#90 is cited as '#90' (line 5); expected cilogon/Oa4mpClient#90"],
+      $result['problems']
+    );
+  }
+
+  /**
+   * A row must name the Registry 5 change or the reason it does not apply.
+   */
+  public function testRowWithoutChangeOrReasonFails(): void
+  {
+    $result = $this->checkRecord(
+      $this->record(['aaaaaaa | cilogon/Oa4mpClient#90 | not-applicable | -']),
+      [$this->change(self::SHA_A, 90)]
+    );
+
+    $this->assertFalse($result['passed']);
+    $this->assertSame(
+      ['aaaaaaa cilogon/Oa4mpClient#90 names neither the Registry 5 change nor the reason it does not '
+        . 'apply (line 5)'],
+      $result['problems']
+    );
+  }
+
+  /**
+   * A row naming no change on main after the baseline holds the check back.
+   */
+  public function testRowNamingNoChangeFails(): void
+  {
+    $result = $this->checkRecord(
+      $this->record([
+        'aaaaaaa | cilogon/Oa4mpClient#90 | ported | cilogon/Oa4mpClient#100',
+        'ccccccc | cilogon/Oa4mpClient#92 | ported | cilogon/Oa4mpClient#101',
+      ]),
+      [$this->change(self::SHA_A, 90)]
+    );
+
+    $this->assertFalse($result['passed']);
+    $this->assertSame(
+      ['the row for ccccccc (line 6) names no change on main after 7.0.0'],
+      $result['problems']
+    );
+  }
+
+  /**
+   * Malformed rows and a record with no table are reported, and reported
+   * problems fail the check even when every change has a good row.
+   */
+  public function testMalformedRecordIsReported(): void
+  {
+    $result = $this->checkRecord(
+      $this->record([
+        'aaaaaaa | cilogon/Oa4mpClient#90 | ported | cilogon/Oa4mpClient#100',
+        'bbbbbbb | cilogon/Oa4mpClient#91 | ported',
+        'zzzzzzz | cilogon/Oa4mpClient#91 | ported | cilogon/Oa4mpClient#101',
+      ]),
+      [$this->change(self::SHA_A, 90)]
+    );
+
+    $this->assertFalse($result['passed']);
+    $this->assertSame(
+      [
+        'line 6: a record row has four cells (merge, pull request, status, Registry 5 change or reason); '
+          . 'this one has 3',
+        "line 7: 'zzzzzzz' is not a commit id of at least seven hex digits",
+      ],
+      $result['problems']
+    );
+
+    $this->assertSame(
+      ["the record has no table whose first column is 'Merge'"],
+      CatchUpCheck::parseRecord("# Catch-up record\n\nNo table here.\n")['problems']
+    );
+  }
+
+  /**
+   * A ref whose history does not contain the baseline is refused, so a
+   * wrong or shallow ref cannot pass with no changes listed.
+   */
+  public function testRefWithoutTheBaselineIsRefused(): void
+  {
+    $runner = fn (array $args): array => match ($args[2]) {
+      'rev-parse' => [0, self::BASE . "\n"],
+      'merge-base' => [1, ''],
+      default => [0, ''],
+    };
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('other does not contain release 7.0.0');
+
+    CatchUpCheck::listChanges('/repo', 'other', $runner);
+  }
+
+  /**
    * Parse a record and check it against changes.
    *
    * @param string                     $markdown The record

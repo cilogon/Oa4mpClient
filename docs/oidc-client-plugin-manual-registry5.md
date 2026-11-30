@@ -158,8 +158,10 @@ delegating anything.
 The plugin recognizes three effective roles:
 
 - **CO or platform administrator.** Can create, edit, delete, and manage every
-  OIDC client in the CO, and can configure delegation. The plugin uses the
-  Registry's own answer to who is an administrator.
+  OIDC client in the CO. A CO administrator can also configure delegation. So
+  can a platform administrator, unless the operator has set
+  `COMANAGE_REGISTRY_OA4MP_ADMIN_USERS` and left them off that list. The
+  plugin uses the Registry's own answer to who is an administrator.
 - **Manager.** A member of a CO group that has been designated as an Admin
   client's *delegated management group*. A member of the management group of
   any Admin client in the CO is a manager for the whole CO. Managers can
@@ -179,13 +181,14 @@ managers and editors itself:
 
 ### Who can do what
 
-The table below summarizes each role's capabilities. Administrators always
-have every capability.
+The table below summarizes each role's capabilities. Administrators have
+every capability, except that the operator's allowlist can keep a platform
+administrator from configuring delegation.
 
 | Capability | CO / platform admin | Manager (delegated management group) | Editor (per-client Editor group) |
 |---|---|---|---|
 | Add a new OIDC client | Yes | Yes | No |
-| Configure delegation | Yes | No | No |
+| Configure delegation | Yes (a platform admin only when the operator's allowlist, if set, names them) | No | No |
 | Edit / delete / manage a client | Yes | Yes, unless the client has an Editor group | Yes, only when the client has an Editor group and they are in it |
 | View the client list | Yes (every client) | Yes (the clients they manage) | Yes (the clients they can edit) |
 
