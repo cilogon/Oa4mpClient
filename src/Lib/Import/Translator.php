@@ -344,8 +344,6 @@ class Translator
       columns: ['token_lifetime' => 'token_lifetime']
     );
 
-    // The 7.0.0 edit page moved a deprecated lifetime into a refresh token
-    // record when the client had none; the import does the same.
     if ($refreshToken === null && !empty($client['refresh_token_lifetime'])) {
       $refreshToken = ['r4Id' => 0, 'fields' => ['token_lifetime' => $client['refresh_token_lifetime']]];
     }

@@ -230,16 +230,13 @@ class Refusals
 
     $namedIds = array_map(fn(array $named): int => $named['r4Id'], $admin['namedConfigs']);
     $adminEntity = null;
+    $adminShape = null;
 
     foreach ($admin['clients'] as $client) {
-      $before = count($this->refusals);
-      $this->checkClient(client: $client, coId: $coId, namedIds: $namedIds);
-
-      // A client already refused is not read from OA4MP: the reason is
-      // known, and a read cannot change it.
-      if (count($this->refusals) === $before) {
+      if ($this->checkClient(client: $client, coId: $coId, namedIds: $namedIds)) {
         $adminEntity ??= Translator::adminClientEntity(plan: $admin);
-        $this->checkServer(client: $client, admin: $admin, adminEntity: $adminEntity);
+        $adminShape ??= EntityAdapter::adminClient(adminClient: $adminEntity, withSecret: true);
+        $this->checkServer(client: $client, admin: $admin, adminEntity: $adminEntity, adminShape: $adminShape);
       }
     }
   }
@@ -250,11 +247,13 @@ class Refusals
    * @param array<string, mixed> $client   A client plan
    * @param int                  $coId     Its CO
    * @param array<int, int>      $namedIds The Registry 4 ids of its Admin client's Named configurations
-   * @return void
+   * @return bool True when none of them refused the client, so it is worth
+   *              reading from OA4MP
    */
-  private function checkClient(array $client, int $coId, array $namedIds): void
+  private function checkClient(array $client, int $coId, array $namedIds): bool
   {
     $subject = self::clientSubject(client: $client);
+    $before = count($this->refusals);
 
     if ($client['ldapConfigCount'] > 0) {
       $this->refuse(
@@ -307,6 +306,8 @@ class Refusals
         reason: 'a client with this OA4MP client ID is already in Registry 5; it was imported before'
       );
     }
+
+    return count($this->refusals) === $before;
   }
 
   /**
@@ -363,12 +364,12 @@ class Refusals
    * @param array<string, mixed> $client      A client plan
    * @param array<string, mixed> $admin       Its Admin client plan
    * @param EntityInterface      $adminEntity Its Admin client, as Translator::adminClientEntity() gives it
+   * @param array<string, mixed> $adminShape  The same, as EntityAdapter::adminClient() gives it with its secret
    * @return void
    */
-  private function checkServer(array $client, array $admin, EntityInterface $adminEntity): void
+  private function checkServer(array $client, array $admin, EntityInterface $adminEntity, array $adminShape): void
   {
     $subject = self::clientSubject(client: $client);
-    $adminShape = EntityAdapter::adminClient(adminClient: $adminEntity, withSecret: true);
     $data = EntityAdapter::clientData(
       client: Translator::clientEntity(client: $client, adminR4Id: $admin['r4Id']),
       adminClient: $adminEntity

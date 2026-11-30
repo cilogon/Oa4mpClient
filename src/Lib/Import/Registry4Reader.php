@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Oa4mpClient\Lib\Import;
 
 use Cake\Database\Connection;
+use Cake\Database\Exception\QueryException;
 use Cake\Datasource\ConnectionManager;
 use RuntimeException;
 
@@ -187,7 +188,7 @@ class Registry4Reader
         ->orderBy(['id' => 'ASC'])
         ->execute()
         ->fetchAll('assoc');
-    } catch (\Cake\Database\Exception\QueryException $e) {
+    } catch (QueryException $e) {
       throw new RuntimeException(
         'Could not read the Registry 4 table ' . $table . ' (' . $e->getMessage() . '). Is the plugin'
         . ' at release 7.0.0 in that deployment?',
