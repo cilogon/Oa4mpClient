@@ -43,4 +43,4 @@ order the changes merged. Do not put a `|` inside a cell.
 
 | Merge | Pull request | Status | Registry 5 change or reason |
 |---|---|---|---|
-| 441e741 | cilogon/Oa4mpClient#87 | ported | The Parity exporter and its fixtures, test infrastructure only on `main`. This edition already consumes those fixtures; `tests/Parity` was re-synced from merged `main` with `bin/parity-sync.php` (the fixtures are byte-identical, only `tests/Parity/SOURCE` changed) on branch `feat/2026-11-20-0615-feat-registry5-port-plan-pr9`, merge pending. |
+| 441e741 | cilogon/Oa4mpClient#87 | ported | The Parity exporter and its fixtures, test infrastructure only on `main`. This edition already consumes those fixtures; `tests/Parity` was re-synced from merged `main` with `bin/parity-sync.php` (the fixtures are byte-identical, only `tests/Parity/SOURCE` changed) in cilogon/Oa4mpClient#95. |
