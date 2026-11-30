@@ -78,3 +78,12 @@ require $registryRoot . '/tests/bootstrap.php';
   \Cake\Datasource\ConnectionManager::getConfig('default')
 );
 \Cake\TestSuite\ConnectionHelper::addTestAliases();
+
+// Registry loads active plugins only when a request starts. Tests that save
+// plugin records outside a request still build the plugin's messages, and
+// Cake keeps the first translator it builds for a domain: without the plugin
+// loaded that translator is empty, and later pages show message keys. Load
+// the plugin first, and drop translations an earlier run cached.
+\Cake\Core\Plugin::getCollection()->add(new \Oa4mpClient\Oa4mpClientPlugin());
+\Cake\Cache\Cache::clear('_cake_translations_');
+\Cake\I18n\I18n::clear();

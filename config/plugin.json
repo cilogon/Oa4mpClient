@@ -9,10 +9,191 @@
       "oa4mp_admin_clients": {
         "columns": {
           "id": {},
-          "server_id": {}
+          "server_id": {},
+          "manage_group_id": { "type": "integer", "foreignkey": { "table": "groups", "column": "id" } },
+          "serverurl": { "type": "url" },
+          "issuer": { "type": "url" },
+          "admin_identifier": { "type": "string", "size": 96 },
+          "secret": { "type": "string", "size": 96 },
+          "qdl_claim_source": { "type": "string", "size": 256 },
+          "qdl_claim_process": { "type": "string", "size": 256 },
+          "mail": {}
         },
         "indexes": {
-          "oa4mp_admin_clients_i1": { "columns": [ "server_id" ] }
+          "oa4mp_admin_clients_i1": { "columns": [ "server_id" ] },
+          "oa4mp_admin_clients_i2": { "columns": [ "manage_group_id" ] }
+        }
+      },
+      "oa4mp_default_dynamo_configs": {
+        "columns": {
+          "id": {},
+          "oa4mp_admin_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_admin_clients", "column": "id" }, "notnull": true },
+          "aws_region": { "type": "string", "size": 64 },
+          "aws_access_key_identifier": { "type": "string", "size": 64 },
+          "aws_secret_access_key": { "type": "string", "size": 64 },
+          "table_name": { "type": "string", "size": 256 },
+          "partition_key": { "type": "string", "size": 256 },
+          "partition_key_template": { "type": "string", "size": 256 },
+          "partition_key_claim_name": { "type": "string", "size": 256 },
+          "sort_key": { "type": "string", "size": 256 },
+          "sort_key_template": { "type": "string", "size": 256 }
+        },
+        "indexes": {
+          "oa4mp_default_dynamo_configs_i1": { "columns": [ "oa4mp_admin_client_id" ] }
+        }
+      },
+      "oa4mp_named_configs": {
+        "columns": {
+          "id": {},
+          "oa4mp_admin_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_admin_clients", "column": "id" }, "notnull": true },
+          "config_name": { "type": "string", "size": 256 },
+          "description": { "type": "text" },
+          "config": { "type": "text" }
+        },
+        "indexes": {
+          "oa4mp_named_configs_i1": { "columns": [ "oa4mp_admin_client_id" ] }
+        }
+      },
+      "oa4mp_oidc_clients": {
+        "columns": {
+          "id": {},
+          "oa4mp_admin_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_admin_clients", "column": "id" }, "notnull": true },
+          "oa4mp_identifier": { "type": "string", "size": 96 },
+          "name": { "type": "string", "size": 64 },
+          "home_url": { "type": "url" },
+          "error_url": { "type": "url" },
+          "proxy_limited": { "type": "boolean" },
+          "public_client": { "type": "boolean" },
+          "oa4mp_named_config_id": { "type": "integer", "foreignkey": { "table": "oa4mp_named_configs", "column": "id" } },
+          "oa4mp_server_extra": { "type": "text" }
+        },
+        "indexes": {
+          "oa4mp_oidc_clients_i1": { "columns": [ "oa4mp_admin_client_id" ] },
+          "oa4mp_oidc_clients_i2": { "columns": [ "oa4mp_named_config_id" ] },
+          "oa4mp_oidc_clients_i3": { "columns": [ "oa4mp_identifier" ] }
+        }
+      },
+      "oa4mp_callbacks": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "url": { "type": "url" }
+        },
+        "indexes": {
+          "oa4mp_callbacks_i1": { "columns": [ "oa4mp_oidc_client_id" ] }
+        }
+      },
+      "oa4mp_scopes": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" } },
+          "oa4mp_named_config_id": { "type": "integer", "foreignkey": { "table": "oa4mp_named_configs", "column": "id" } },
+          "scope": { "type": "string", "size": 64 }
+        },
+        "indexes": {
+          "oa4mp_scopes_i1": { "columns": [ "oa4mp_oidc_client_id" ] },
+          "oa4mp_scopes_i2": { "columns": [ "oa4mp_named_config_id" ] }
+        }
+      },
+      "oa4mp_email_addresses": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "mail": {}
+        },
+        "indexes": {
+          "oa4mp_email_addresses_i1": { "columns": [ "oa4mp_oidc_client_id" ] }
+        }
+      },
+      "oa4mp_access_tokens": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "is_jwt": { "type": "boolean" }
+        },
+        "indexes": {
+          "oa4mp_access_tokens_i1": { "columns": [ "oa4mp_oidc_client_id" ] }
+        }
+      },
+      "oa4mp_refresh_tokens": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "token_lifetime": { "type": "integer" }
+        },
+        "indexes": {
+          "oa4mp_refresh_tokens_i1": { "columns": [ "oa4mp_oidc_client_id" ] }
+        }
+      },
+      "oa4mp_authorizations": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "authz_group_id": { "type": "integer", "foreignkey": { "table": "groups", "column": "id" } },
+          "require_active": { "type": "boolean" },
+          "authz_group_redirect_url": { "type": "url" },
+          "require_active_redirect_url": { "type": "url" },
+          "no_record_redirect_url": { "type": "url" }
+        },
+        "indexes": {
+          "oa4mp_authorizations_i1": { "columns": [ "oa4mp_oidc_client_id" ] },
+          "oa4mp_authorizations_i2": { "columns": [ "authz_group_id" ] }
+        }
+      },
+      "oa4mp_access_controls": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "group_id": {}
+        },
+        "indexes": {
+          "oa4mp_access_controls_i1": { "columns": [ "oa4mp_oidc_client_id" ] },
+          "oa4mp_access_controls_i2": { "columns": [ "group_id" ] }
+        }
+      },
+      "oa4mp_dynamo_configs": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "aws_region": { "type": "string", "size": 64 },
+          "aws_access_key_identifier": { "type": "string", "size": 64 },
+          "aws_secret_access_key": { "type": "string", "size": 64 },
+          "table_name": { "type": "string", "size": 256 },
+          "partition_key": { "type": "string", "size": 256 },
+          "partition_key_template": { "type": "string", "size": 256 },
+          "partition_key_claim_name": { "type": "string", "size": 256 },
+          "sort_key": { "type": "string", "size": 256 },
+          "sort_key_template": { "type": "string", "size": 256 }
+        },
+        "indexes": {
+          "oa4mp_dynamo_configs_i1": { "columns": [ "oa4mp_oidc_client_id" ] }
+        }
+      },
+      "oa4mp_claims": {
+        "columns": {
+          "id": {},
+          "oa4mp_oidc_client_id": { "type": "integer", "foreignkey": { "table": "oa4mp_oidc_clients", "column": "id" }, "notnull": true },
+          "claim_name": { "type": "string", "size": 256 },
+          "source_model": { "type": "string", "size": 64 },
+          "source_model_claim_value_field": { "type": "string", "size": 64 },
+          "claim_value_selection": { "type": "string", "size": 64 },
+          "claim_value_json_format": { "type": "string", "size": 32 },
+          "claim_multiple_value_serialization": { "type": "string", "size": 32 },
+          "claim_value_string_serialization_delimiter": { "type": "string", "size": 32 }
+        },
+        "indexes": {
+          "oa4mp_claims_i1": { "columns": [ "oa4mp_oidc_client_id" ] }
+        }
+      },
+      "oa4mp_claim_constraints": {
+        "columns": {
+          "id": {},
+          "oa4mp_claim_id": { "type": "integer", "foreignkey": { "table": "oa4mp_claims", "column": "id" }, "notnull": true },
+          "constraint_field": { "type": "string", "size": 64 },
+          "constraint_value": { "type": "string", "size": 64 }
+        },
+        "indexes": {
+          "oa4mp_claim_constraints_i1": { "columns": [ "oa4mp_claim_id" ] }
         }
       }
     }

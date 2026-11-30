@@ -30,13 +30,38 @@ declare(strict_types=1);
 namespace Oa4mpClient;
 
 use Cake\Core\BasePlugin;
+use Cake\Event\EventManagerInterface;
 use Cake\Routing\RouteBuilder;
+use Oa4mpClient\Lib\Events\RuleBuilderEventListener;
 
 /**
  * Manages OIDC clients on an OA4MP server from COmanage Registry.
  */
 class Oa4mpClientPlugin extends BasePlugin
 {
+  /**
+   * The listener that adds the plugin's delete rules to core tables.
+   */
+  private static ?RuleBuilderEventListener $ruleBuilder = null;
+
+  /**
+   * Register the plugin's global event listeners: the delete rules on core's
+   * Servers table. Registering again on the same event manager replaces the
+   * earlier registration rather than adding a second one.
+   *
+   * @param EventManagerInterface $eventManager The global event manager
+   * @return EventManagerInterface
+   */
+  public function events(EventManagerInterface $eventManager): EventManagerInterface
+  {
+    self::$ruleBuilder ??= new RuleBuilderEventListener();
+
+    $eventManager->off(self::$ruleBuilder);
+    $eventManager->on(self::$ruleBuilder);
+
+    return $eventManager;
+  }
+
   /**
    * Add routes for the plugin.
    *

@@ -24,3 +24,219 @@
 
 msgid "controller.Oa4mpAdminClients"
 msgstr "{0,plural,=1{OA4MP Admin Client} other{OA4MP Admin Clients}}"
+
+msgid "controller.Oa4mpDefaultDynamoConfigs"
+msgstr "{0,plural,=1{DynamoDB Default Configuration} other{DynamoDB Default Configurations}}"
+
+msgid "controller.Oa4mpNamedConfigs"
+msgstr "{0,plural,=1{Named Configuration} other{Named Configurations}}"
+
+msgid "error.Oa4mpAdminClients.clone"
+msgstr "An OA4MP Admin Client is not cloned: the copy would manage the same OA4MP clients as the original"
+
+msgid "error.Oa4mpAdminClients.delegate.group"
+msgstr "Please choose an active group of this CO"
+
+msgid "error.Oa4mpAdminClients.delete.clients"
+msgstr "{0,plural,=1{This OA4MP Admin Client still manages 1 OIDC client. Delete it first} other{This OA4MP Admin Client still manages # OIDC clients. Delete them first}}"
+
+msgid "error.Oa4mpAdminClients.delete.server"
+msgstr "An OA4MP Admin Client is deleted from its own page, not from the Servers page"
+
+msgid "error.Oa4mpCallbacks.default"
+msgstr "Please provide a valid callback URL"
+
+msgid "error.Oa4mpCallbacks.domain"
+msgstr "Private-use URI schemes require a valid domain"
+
+msgid "error.Oa4mpCallbacks.duplicate"
+msgstr "This client already has this callback URL"
+
+msgid "error.Oa4mpCallbacks.scheme"
+msgstr "Please use a valid scheme for callback URLs"
+
+msgid "error.Oa4mpCallbacks.urn"
+msgstr "The only URN allowed is the deprecated OAuth 2.0 \"out of band\" flow"
+
+msgid "error.Oa4mpCallbacks.wildcards"
+msgstr "Wildcards are not allowed in callback URLs"
+
+msgid "error.Oa4mpNamedConfigs.config"
+msgstr "The config must be valid JSON"
+
+msgid "error.Oa4mpNamedConfigs.delete.clients"
+msgstr "{0,plural,=1{1 OIDC client uses this Named Configuration, so it cannot be deleted. Remove it from that client first} other{# OIDC clients use this Named Configuration, so it cannot be deleted. Remove it from those clients first}}"
+
+msgid "error.Oa4mpNamedConfigs.scopes"
+msgstr "{0} is not one of the standard scopes; enter it as an additional scope"
+
+msgid "error.Oa4mpOidcClients.oa4mp_identifier"
+msgstr "Another OIDC client of this Admin client already has this OA4MP client identifier"
+
+msgid "error.Oa4mpRefreshTokens.token_lifetime.max"
+msgstr "Please supply a value less than one year ({0})"
+
+msgid "error.Oa4mpRefreshTokens.token_lifetime.min"
+msgstr "Please supply a value greater than or equal to zero"
+
+msgid "error.Oa4mpScopes.parent"
+msgstr "A scope belongs to exactly one OIDC client or Named Configuration"
+
+msgid "error.one_per_parent"
+msgstr "This record already exists"
+
+msgid "error.url"
+msgstr "Please supply a valid http:// or https:// URL"
+
+msgid "field.Oa4mpAdminClients.admin_identifier"
+msgstr "Admin ID"
+
+msgid "field.Oa4mpAdminClients.admin_identifier.desc"
+msgstr "ID of the admin client for the CO"
+
+msgid "field.Oa4mpAdminClients.configured"
+msgstr "Configured"
+
+msgid "field.Oa4mpAdminClients.configured.no"
+msgstr "No"
+
+msgid "field.Oa4mpAdminClients.configured.yes"
+msgstr "Yes"
+
+msgid "field.Oa4mpAdminClients.issuer"
+msgstr "Issuer"
+
+msgid "field.Oa4mpAdminClients.issuer.desc"
+msgstr "OAuth2 Issuer (e.g. https://cilogon.org)"
+
+msgid "field.Oa4mpAdminClients.mail"
+msgstr "Contact Email Address"
+
+msgid "field.Oa4mpAdminClients.mail.desc"
+msgstr "This email address is used for operational notices regarding clients."
+
+msgid "field.Oa4mpAdminClients.manage_group_id"
+msgstr "Delegated Management Group"
+
+msgid "field.Oa4mpAdminClients.manage_group_id.desc"
+msgstr "Group members allowed to manage OIDC clients for this OAuth2 Server and Issuer"
+
+msgid "field.Oa4mpAdminClients.manage_group_id.empty"
+msgstr "-- Select Group (or leave for no delegation) --"
+
+msgid "field.Oa4mpAdminClients.name"
+msgstr "Admin Client Name"
+
+msgid "field.Oa4mpAdminClients.qdl_claim_source"
+msgstr "Claims QDL Path"
+
+msgid "field.Oa4mpAdminClients.qdl_claim_source.desc"
+msgstr "Path to QDL file for resolving claims"
+
+msgid "field.Oa4mpAdminClients.secret"
+msgstr "Secret"
+
+msgid "field.Oa4mpAdminClients.secret.desc"
+msgstr "Secret for the admin client for the CO. The stored secret is not shown; leave blank to keep it"
+
+msgid "field.Oa4mpAdminClients.serverurl"
+msgstr "Server URL"
+
+msgid "field.Oa4mpAdminClients.serverurl.desc"
+msgstr "OA4MP server URL (e.g. https://cilogon.org/oauth2/oidc-cm)"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.aws_access_key_identifier"
+msgstr "AWS Access Key ID"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.aws_access_key_identifier.desc"
+msgstr "AWS access key ID for read access to DynamoDB table"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.aws_region"
+msgstr "DynamoDB Table Region"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.aws_region.desc"
+msgstr "AWS region where DynamoDB table is hosted"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.aws_secret_access_key"
+msgstr "AWS Secret Access Key"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.aws_secret_access_key.desc"
+msgstr "Corresponding secret for AWS access key. The stored key is not shown; leave blank to keep it"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.partition_key"
+msgstr "Partition Key Attribute Name"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.partition_key.desc"
+msgstr "Default name of the partition key attribute in the DynamoDB table"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.partition_key_claim_name"
+msgstr "Partition Key Claim"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.partition_key_claim_name.desc"
+msgstr "Default claim to use with template for constructing partition key"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.partition_key_template"
+msgstr "Partition Key Value Template"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.partition_key_template.desc"
+msgstr "Default template for constructing partition key using claims"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.sort_key"
+msgstr "Sort Key Attribute Name"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.sort_key.desc"
+msgstr "Default name of the sort key attribute in the DynamoDB table"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.sort_key_template"
+msgstr "Sort Key Value Template"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.sort_key_template.desc"
+msgstr "Default template for constructing sort key using claims"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.table_name"
+msgstr "DynamoDB Table Name"
+
+msgid "field.Oa4mpDefaultDynamoConfigs.table_name.desc"
+msgstr "Name of the DynamoDB table used to resolve claims"
+
+msgid "field.Oa4mpNamedConfigs.additional_scopes"
+msgstr "Additional Scopes"
+
+msgid "field.Oa4mpNamedConfigs.additional_scopes.desc"
+msgstr "Any additional scopes the client may request, one per line, e.g. scopes needed for GA4GH passports. These will be displayed to administrators but not editable. Templates with substitutions representing multiple classes of scopes are allowed, e.g. storage.${action}:/${students}/public/data/${sub}"
+
+msgid "field.Oa4mpNamedConfigs.config"
+msgstr "Configuration"
+
+msgid "field.Oa4mpNamedConfigs.config.desc"
+msgstr "This is the full OA4MP server cfg JSON and will not be displayed to administrators"
+
+msgid "field.Oa4mpNamedConfigs.config_name"
+msgstr "Configuration Name"
+
+msgid "field.Oa4mpNamedConfigs.config_name.desc"
+msgstr "This name will be shown to administrators when managing OIDC clients"
+
+msgid "field.Oa4mpNamedConfigs.description"
+msgstr "Description"
+
+msgid "field.Oa4mpNamedConfigs.description.desc"
+msgstr "This description will be shown to administrators when managing OIDC clients"
+
+msgid "field.Oa4mpNamedConfigs.scopes"
+msgstr "Scopes"
+
+msgid "field.Oa4mpNamedConfigs.scopes.desc"
+msgstr "Scopes the client must request; these will be displayed to administrators but will not be editable. The openid scope is always included"
+
+msgid "information.Oa4mpAdminClients.configured"
+msgstr "This OA4MP Admin Client is configured and is offered when an OIDC client is added"
+
+msgid "information.Oa4mpAdminClients.not_configured"
+msgstr "This OA4MP Admin Client is not configured: it needs a Server URL, an Admin ID and a Secret before it is offered when an OIDC client is added"
+
+msgid "information.Oa4mpNamedConfigs.no_auto_update"
+msgstr "Editing the Named Configuration does NOT cause the cfg for any client to be automatically updated. You must edit and re-save any client that uses the Named Configuration you just edited."
+
+msgid "operation.Oa4mpAdminClients.delegate"
+msgstr "Delegate Management"

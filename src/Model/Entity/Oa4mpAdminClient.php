@@ -51,6 +51,16 @@ class Oa4mpAdminClient extends Entity
   ];
 
   /**
+   * The secret is written, never shown: it stays out of every array and JSON
+   * rendering of the entity.
+   *
+   * @var array<int, string>
+   */
+  protected array $_hidden = [
+    'secret',
+  ];
+
+  /**
    * Allow the link to the core Server row to be set only while the record is
    * new. Registry creates this record by mass assigning that link when a
    * Server of this type is added; afterwards it can never be re-pointed.
@@ -65,5 +75,24 @@ class Oa4mpAdminClient extends Entity
     }
 
     return parent::isAccessible($field);
+  }
+
+  /**
+   * Whether the Admin client can reach an OA4MP server: it has a server
+   * address and credentials. One that is not configured is never offered
+   * when an OIDC client is added. The core Server row's own status is not
+   * consulted.
+   *
+   * @return bool
+   */
+  public function isConfigured(): bool
+  {
+    foreach (\Oa4mpClient\Model\Table\Oa4mpAdminClientsTable::CONFIGURED_FIELDS as $field) {
+      if (!is_string($this->get($field)) || $this->get($field) === '') {
+        return false;
+      }
+    }
+
+    return true;
   }
 }
