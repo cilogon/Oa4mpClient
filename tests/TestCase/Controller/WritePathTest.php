@@ -320,6 +320,72 @@ class WritePathTest extends TestCase
   }
 
   /**
+   * When OA4MP refuses or never answers a create, the add page shows the
+   * create error again with what was typed, and no client is stored.
+   *
+   * @return void
+   */
+  public function testAnAddOa4mpRefusesStoresNothing(): void
+  {
+    $answers = [
+      '500' => FakeTransport::answer(status: 500, body: 'Internal Server Error', contentType: 'text/html'),
+      'timeout' => FakeTransport::timeout(),
+    ];
+
+    foreach ($answers as $case => $answer) {
+      $case = (string)$case;
+      $this->answer($answer);
+      $this->postForm($this->addUrl(), $this->addForm());
+
+      $this->assertNoRedirect($case);
+      $this->assertStringContainsString('unwilling to create', $this->flashText(), $case);
+      $this->assertResponseContains('Typed client name', $case);
+      $this->assertCount(1, $this->transport->requests, $case);
+      $this->assertSame([], $this->clients(), $case);
+    }
+  }
+
+  /**
+   * An edit copies a changed DynamoDB Default configuration of the Admin
+   * client into the client: the new settings are sent to OA4MP and saved
+   * on the client's own row.
+   *
+   * @return void
+   */
+  public function testAnEditCarriesARotatedDynamoDefaultToTheClient(): void
+  {
+    $id = $this->storedClient(adminClientId: $this->adminClient->id);
+    $inSync = $this->inSyncRead(id: $id);
+
+    $defaults = $this->getTableLocator()->get('Oa4mpClient.Oa4mpDefaultDynamoConfigs');
+    $default = $defaults->find()->where(['oa4mp_admin_client_id' => $this->adminClient->id])->firstOrFail();
+    $default->patch(
+      ['table_name' => 'rotated-table', 'aws_secret_access_key' => 'placeholder-aws-secret-rotated'],
+      ['guard' => false]
+    );
+    $defaults->saveOrFail($default);
+
+    $this->answer($inSync, FakeTransport::answer(status: 200, body: '{}'));
+    $this->postForm('/oa4mp-client/oa4mp-oidc-clients/edit/' . $id, [
+      'name' => 'Stored client',
+      'home_url' => 'https://app.example.org/',
+      'mail' => 'owner@example.org',
+    ]);
+
+    $this->assertRedirectContains('/oa4mp-client/oa4mp-oidc-clients/edit/' . $id);
+    $this->assertCount(2, $this->transport->requests);
+    $this->assertSame('PUT', $this->transport->requests[1]['method']);
+    $sent = (string)$this->transport->requests[1]['body'];
+    $this->assertStringContainsString('rotated-table', $sent);
+    $this->assertStringContainsString('placeholder-aws-secret-rotated', $sent);
+    $this->assertStringNotContainsString('placeholder-table', $sent);
+
+    $own = $this->reloadClient($id)->oa4mp_dynamo_config;
+    $this->assertSame('rotated-table', $own->table_name);
+    $this->assertSame('placeholder-aws-secret-rotated', $own->aws_secret_access_key);
+  }
+
+  /**
    * A hand-built post that names another client's id is refused: the edit
    * goes to the client in the URL on OA4MP and in the Registry, and the
    * other client is unchanged. An add naming that id creates a new client.
