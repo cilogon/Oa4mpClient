@@ -79,6 +79,47 @@ jobs:
           OA4MP_TEST_REGISTRY_IMAGE: ${{ steps.pin.outputs.image }}
         run: tests/run.sh
 
+  catch-up:
+    name: Catch-up record (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the plugin under test
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch main and release 7.0.0 from cilogon/Oa4mpClient
+        # A pull request from a fork has no upstream remote, so the Registry 4
+        # line is fetched by URL. The repository is public; no secret is used.
+        run: |
+          git fetch --no-tags https://github.com/cilogon/Oa4mpClient.git \
+            +refs/heads/main:refs/remotes/catch-up/main \
+            +refs/tags/7.0.0:refs/tags/7.0.0
+
+      - name: Check docs/catch-up.md against main
+        # Reports without gating: main moves on its own, so a change merged
+        # there must not turn every open pull request here red. The check
+        # must pass before a Registry 5 release is tagged; see
+        # docs/release-checklist-registry5.md.
+        run: |
+          php --version | head -n 1
+          status=0
+          php bin/catch-up-check.php refs/remotes/catch-up/main \
+            > "$RUNNER_TEMP/catch-up.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/catch-up.txt"
+          {
+            echo '## Catch-up record'
+            echo '```'
+            cat "$RUNNER_TEMP/catch-up.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=Catch-up record::docs/catch-up.md is not level with main (exit $status). This does not block the pull request; a Registry 5 release cannot be tagged until it passes."
+          fi
+
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-latest
