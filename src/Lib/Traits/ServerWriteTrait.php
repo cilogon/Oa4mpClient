@@ -37,6 +37,7 @@ use Oa4mpClient\Lib\Oa4mp\EntityAdapter;
 use Oa4mpClient\Lib\Oa4mp\Marshaller;
 use Oa4mpClient\Lib\Oa4mp\ServerClient;
 use Oa4mpClient\Lib\Oa4mp\TransportSeam;
+use Throwable;
 
 /**
  * What the pages that write an OIDC client to the OA4MP server share.
@@ -220,5 +221,100 @@ trait ServerWriteTrait
     }
 
     return $result;
+  }
+
+  /**
+   * How the plugin names the Named configuration a client uses: its name, or
+   * its id when it is no longer found, as in 7.0.0. The value is unescaped.
+   *
+   * @param EntityInterface $client The client, loaded by getForServer()
+   * @return string
+   */
+  protected function namedConfigLabel(EntityInterface $client): string
+  {
+    $config = $client->get('oa4mp_named_config');
+
+    if ($config instanceof EntityInterface && !empty($config->get('config_name'))) {
+      return (string)$config->get('config_name');
+    }
+
+    return '#' . $client->get('oa4mp_named_config_id');
+  }
+
+  /**
+   * Send an edited client to the server and, once it accepted, write the
+   * records locally. A local write that fails after the server
+   * accepted is reported with the text that says how to repair it, never as
+   * success.
+   *
+   * @param EntityInterface      $client      The client, loaded for the server
+   * @param EntityInterface      $adminClient Its Admin client
+   * @param array<string, mixed> $curData     The stored client, in the Registry 4 shape
+   * @param array<string, mixed> $newData     The client as edited, in the Registry 4 shape
+   * @param callable             $write       Writes the records locally; returns whether it did
+   * @param string               $success     The message on success
+   * @param string               $repair      The message when the local write fails
+   * @param callable             $form        Shows the page again when the server refused
+   * @param callable|null        $next        Where to go after a successful save, or null for the client's records
+   * @return Response|null
+   */
+  protected function writeAfterServer(
+    EntityInterface $client,
+    EntityInterface $adminClient,
+    array $curData,
+    array $newData,
+    callable $write,
+    string $success,
+    string $repair,
+    callable $form,
+    ?callable $next = null
+  ): ?Response {
+    $result = $this->editOnServer(
+      client: $client,
+      adminClient: $adminClient,
+      curData: $curData,
+      newData: $newData
+    );
+
+    if ($result === ServerClient::EDIT_OUT_OF_SYNC) {
+      return $this->redirectToClientIndex(coId: (int)$adminClient->get('server')->get('co_id'));
+    }
+
+    if ($result !== ServerClient::EDIT_OK) {
+      return $form();
+    }
+
+    $written = false;
+
+    try {
+      $written = (bool)$this->getCurrentTable()->getConnection()->transactional(fn(): bool => (bool)$write());
+    } catch (Throwable $e) {
+      $this->llog('error', 'Oa4mpClient: writing ' . $this->getName() . ' of OIDC client '
+        . $client->get('oa4mp_identifier') . ' failed: ' . get_class($e) . ': ' . $e->getMessage());
+    }
+
+    if (!$written) {
+      $this->llog('error', 'Oa4mpClient: the OA4MP server accepted a ' . $this->getName() . ' change for OIDC client '
+        . $client->get('oa4mp_identifier') . ' but it could not be saved by Registry');
+      $this->Flash->error(__d('oa4mp_client', $repair));
+
+      return $this->redirectToTab(clientId: (int)$client->get('id'));
+    }
+
+    $this->Flash->success(__d('oa4mp_client', $success));
+
+    return $next !== null ? $next() : $this->redirectToTab(clientId: (int)$client->get('id'));
+  }
+
+  /**
+   * A redirect to this controller's records of a client: a tab, or the
+   * Callbacks.
+   *
+   * @param int $clientId OIDC client ID
+   * @return Response|null
+   */
+  protected function redirectToTab(int $clientId): ?Response
+  {
+    return $this->redirect(['action' => 'index', '?' => ['oa4mp_oidc_client_id' => $clientId]]);
   }
 }

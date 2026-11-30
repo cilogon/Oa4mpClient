@@ -34,8 +34,6 @@ use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
 use Oa4mpClient\Lib\Oa4mp\EntityAdapter;
-use Oa4mpClient\Lib\Oa4mp\ServerClient;
-use Throwable;
 
 /**
  * The Callbacks tab of an OIDC client: list, add, edit and delete its
@@ -204,7 +202,7 @@ class Oa4mpCallbacksController extends StandardPluginController
       write: fn(): bool => (bool)$this->Oa4mpCallbacks->delete($callback),
       success: 'result.Oa4mpCallbacks.deleted',
       repair: 'error.Oa4mpCallbacks.delete.save',
-      form: fn(): ?Response => $this->redirectToCallbacks(clientId: (int)$client->get('id'))
+      form: fn(): ?Response => $this->redirectToTab(clientId: (int)$client->get('id'))
     );
   }
 
@@ -308,76 +306,5 @@ class Oa4mpCallbacksController extends StandardPluginController
     }
 
     return $callback;
-  }
-
-  /**
-   * Send an edited client to the server and, once it accepted, write the
-   * Callback locally. A local write that fails after the server accepted is
-   * reported with the text that says how to repair it, never as success.
-   *
-   * @param EntityInterface      $client      The client, loaded for the server
-   * @param EntityInterface      $adminClient Its Admin client
-   * @param array<string, mixed> $curData     The stored client, in the Registry 4 shape
-   * @param array<string, mixed> $newData     The client as edited, in the Registry 4 shape
-   * @param callable             $write       Writes the Callback locally
-   * @param string               $success     The message on success
-   * @param string               $repair      The message when the local write fails
-   * @param callable             $form        Shows the page again when the server refused
-   * @return Response|null
-   */
-  private function writeAfterServer(
-    EntityInterface $client,
-    EntityInterface $adminClient,
-    array $curData,
-    array $newData,
-    callable $write,
-    string $success,
-    string $repair,
-    callable $form
-  ): ?Response {
-    $result = $this->editOnServer(
-      client: $client,
-      adminClient: $adminClient,
-      curData: $curData,
-      newData: $newData
-    );
-
-    if ($result === ServerClient::EDIT_OUT_OF_SYNC) {
-      return $this->redirectToClientIndex(coId: (int)$adminClient->get('server')->get('co_id'));
-    }
-
-    if ($result !== ServerClient::EDIT_OK) {
-      return $form();
-    }
-
-    $written = false;
-
-    try {
-      $written = $write();
-    } catch (Throwable $e) {
-      $this->llog('error', 'Oa4mpClient: writing a Callback of OIDC client ' . $client->get('oa4mp_identifier')
-        . ' failed: ' . get_class($e) . ': ' . $e->getMessage());
-    }
-
-    if (!$written) {
-      $this->llog('error', 'Oa4mpClient: the OA4MP server accepted a Callback change for OIDC client '
-        . $client->get('oa4mp_identifier') . ' but it could not be saved by Registry');
-      $this->Flash->error(__d('oa4mp_client', $repair));
-    } else {
-      $this->Flash->success(__d('oa4mp_client', $success));
-    }
-
-    return $this->redirectToCallbacks(clientId: (int)$client->get('id'));
-  }
-
-  /**
-   * A redirect to a client's Callbacks.
-   *
-   * @param int $clientId OIDC client ID
-   * @return Response|null
-   */
-  private function redirectToCallbacks(int $clientId): ?Response
-  {
-    return $this->redirect(['action' => 'index', '?' => ['oa4mp_oidc_client_id' => $clientId]]);
   }
 }

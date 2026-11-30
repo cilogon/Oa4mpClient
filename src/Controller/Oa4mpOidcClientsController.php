@@ -734,24 +734,6 @@ class Oa4mpOidcClientsController extends StandardPluginController
   }
 
   /**
-   * How the plugin names the Named configuration a client uses: its name, or
-   * its id when it is no longer found, as in 7.0.0. The value is unescaped.
-   *
-   * @param EntityInterface $client The client, loaded by getForServer()
-   * @return string
-   */
-  private function namedConfigLabel(EntityInterface $client): string
-  {
-    $config = $client->get('oa4mp_named_config');
-
-    if ($config instanceof EntityInterface && !empty($config->get('config_name'))) {
-      return (string)$config->get('config_name');
-    }
-
-    return '#' . $client->get('oa4mp_named_config_id');
-  }
-
-  /**
    * The client as sent when a Named configuration is applied: the Named
    * configuration, and none of the client's own records it replaces. Ported
    * from _appliedClient() in release 7.0.0.
