@@ -27,7 +27,8 @@
 
 declare(strict_types=1);
 
-// One checkbox per offered scope, as on the 7.0.0 Scopes tab. Registry's
+// One checkbox per offered scope, as on the 7.0.0 Scopes tab
+// (cilogon/Oa4mpClient#100). Registry's
 // FieldHelper turns a multiple select into a list box and cannot draw
 // checkboxes, so the Scopes fields.inc renders this element instead. The
 // form posts the chosen scopes as scopes[], as the list box did. openid is
