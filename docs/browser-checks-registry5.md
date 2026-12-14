@@ -10,15 +10,20 @@ from the role rules in `src/Lib/Authz/RoleResolver.php`.
 
 | | |
 |---|---|
-| Date | 2026-11-21 |
-| Plugin commit | `4e2f3fa` |
-| Registry core | image built with the core plugin menu hook, commit `d638e4e6` (`oa4mp-workbench-registry:d638e4e67b98`) |
+| Date | 2026-12-14 |
+| Plugin commit | `b46b4c5` (`registry-5` after cilogon/Oa4mpClient#96) |
+| Registry core | image built with the core plugin menu hook, commit `d638e4e6` (`oa4mp-workbench-registry:d638e4e67b98`, rebuilt with `workbench/bin/build-image` for this run) |
 | Listener | test login, port 8444 |
-| Browser | `agent-browser` 0.43.0 (headless Chrome), one session per test person through `workbench/bin/browser-session` |
+| Browser | `agent-browser` 0.43.0 (headless Chrome 158), one session per test person through `workbench/bin/browser-session` |
 
 Every outcome below was recorded against that plugin commit and that core
-commit. Screenshots were kept outside every repository; none was taken of an
-Admin client or DynamoDB configuration page.
+commit. A first run on 2026-11-21 used plugin commit `4e2f3fa`, from before
+the pull request stack was rebased and simplified; since then the role
+resolver gained its per-request cache and `isMemberOfAny`, saves moved to the
+shared step in `ServerWriteTrait`, and the Claims tab setup changed. This run
+(cilogon/Oa4mpClient#97) repeated every scenario against the merged code and
+every outcome matched the first run. Screenshots were kept outside every
+repository; none was taken of an Admin client or DynamoDB configuration page.
 
 ### Roles
 
@@ -182,7 +187,8 @@ Not role-dependent and not counted above.
   the controller name when a nested plugin index has no rows; the page title
   is right ("Named Configurations").
 - The add page's breadcrumb reads "Oa4mpOidcClients" rather than "OIDC
-  Clients".
+  Clients", and the Delegate page's reads "Oa4mpAdminClients" rather than
+  "OA4MP Admin Clients".
 - A refused page ends in a redirect loop in the browser (see "What a refusal
   looks like"). That is core's handling of a permission failure when debug is
   off.
@@ -191,6 +197,8 @@ Not role-dependent and not counted above.
 
 1. Start the workbench on an image with the core menu hook
    (`WORKBENCH_IMAGE=<image> workbench/bin/up`) and run `workbench/bin/seed`.
+   If the image is gone, rebuild it from the hook checkout with
+   `workbench/bin/build-image --registry <checkout> --commit <hook commit>`.
 2. Open a session per test person with `workbench/bin/browser-session <login>`
    and drive it with `agent-browser --session <login> ...`.
 3. Keep screenshots outside the repository and never take one of an Admin
