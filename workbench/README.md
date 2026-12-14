@@ -145,15 +145,18 @@ request or issue.
 
 ## CILogon login for the maintainer
 
-1. Register a client at https://cilogon.org/oauth2/register with:
+1. Register a client at https://cilogon.org/oauth2/register, or on a test
+   tier such as https://dev.cilogon.org/oauth2/register, with:
    - Callback URL: `https://localhost:8443/secure/redirect`
    - Scopes: `openid`, `email`, `profile`, `org.cilogon.userinfo`
    - Client type: confidential
-2. Find your CILogon subject (`sub`), for example from
-   https://cilogon.org/me after logging in there.
+2. Find your CILogon subject (`sub`) on the same tier, for example from
+   https://cilogon.org/me after logging in there. Each tier has its own
+   subjects.
 3. Store the client and your subject, then restart:
 
    ```bash
+   WORKBENCH_CILOGON_ISSUER=https://cilogon.org \
    WORKBENCH_CILOGON_CLIENT_ID=... \
    WORKBENCH_CILOGON_CLIENT_SECRET=... \
    WORKBENCH_MAINTAINER_LOGIN=... \
@@ -163,8 +166,12 @@ request or issue.
    workbench/bin/smoke
    ```
 
-`seed` makes your subject a platform administrator on the allowlist. `smoke`
-then checks that logins on 8443 are sent to CILogon.
+`WORKBENCH_CILOGON_ISSUER` defaults to `https://cilogon.org`; set it to the
+tier the client is registered on. Set the variables on the same line as the
+command, as shown, or `export` them first: a plain assignment on a line of its
+own is not passed to the script. `seed` makes your subject a platform
+administrator on the allowlist. `smoke` then checks that logins on 8443 are
+sent to the configured tier.
 
 ## Keeping secrets out of the repository
 

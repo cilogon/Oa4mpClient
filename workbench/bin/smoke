@@ -104,11 +104,14 @@ if [ -z "$(local_value CILOGON_CLIENT_ID)" ]; then
     fail "unconfigured listener answered $(tail -n 1 <<< "$body") without the notice"
   fi
 else
+  # Configurations written before CILOGON_ISSUER existed use production.
+  issuer="$(local_value CILOGON_ISSUER)"
+  issuer="${issuer:-https://cilogon.org}"
   location="$(curl -ks -o /dev/null -w '%{redirect_url}' "$cilogon_login")"
-  if [[ "$location" == https://cilogon.org/* ]]; then
-    pass "login is sent to CILogon"
+  if [[ "$location" == "$issuer"/* ]]; then
+    pass "login is sent to CILogon at $issuer"
   else
-    fail "login was sent to '$location', not CILogon"
+    fail "login was sent to '$location', not $issuer"
   fi
 fi
 

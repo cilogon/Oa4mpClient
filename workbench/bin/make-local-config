@@ -13,6 +13,9 @@
 # Re-running keeps every value already in workbench.env and rewrites the
 # derived files. Optional inputs, read from the environment on any run:
 #   REGISTRY_CHECKOUT                path to the COmanage Registry checkout
+#   WORKBENCH_CILOGON_ISSUER         CILogon tier the client is registered on
+#                                    (https://cilogon.org; or a test tier such
+#                                    as https://dev.cilogon.org)
 #   WORKBENCH_CILOGON_CLIENT_ID      CILogon OIDC client for the maintainer login
 #   WORKBENCH_CILOGON_CLIENT_SECRET
 #   WORKBENCH_MAINTAINER_LOGIN       the maintainer's CILogon subject (sub);
@@ -50,6 +53,8 @@ pick() {
 registry_checkout="$(pick REGISTRY_CHECKOUT "${REGISTRY_CHECKOUT:-}" "")"
 cilogon_port="$(pick CILOGON_PORT "${WORKBENCH_CILOGON_PORT:-}" 8443)"
 testlogin_port="$(pick TESTLOGIN_PORT "${WORKBENCH_TESTLOGIN_PORT:-}" 8444)"
+cilogon_issuer="$(pick CILOGON_ISSUER "${WORKBENCH_CILOGON_ISSUER:-}" https://cilogon.org)"
+cilogon_issuer="${cilogon_issuer%/}"
 cilogon_client_id="$(pick CILOGON_CLIENT_ID "${WORKBENCH_CILOGON_CLIENT_ID:-}" "")"
 cilogon_client_secret="$(pick CILOGON_CLIENT_SECRET "${WORKBENCH_CILOGON_CLIENT_SECRET:-}" "")"
 maintainer_login="$(pick MAINTAINER_LOGIN "${WORKBENCH_MAINTAINER_LOGIN:-}" "")"
@@ -64,6 +69,7 @@ cat > "$env_file" <<EOF
 REGISTRY_CHECKOUT=$registry_checkout
 CILOGON_PORT=$cilogon_port
 TESTLOGIN_PORT=$testlogin_port
+CILOGON_ISSUER=$cilogon_issuer
 CILOGON_CLIENT_ID=$cilogon_client_id
 CILOGON_CLIENT_SECRET=$cilogon_client_secret
 MAINTAINER_LOGIN=$maintainer_login
@@ -133,7 +139,7 @@ EOF
   if [ -n "$cilogon_client_id" ] && [ -n "$cilogon_client_secret" ]; then
     cat <<EOF
 
-OIDCProviderMetadataURL https://cilogon.org/.well-known/openid-configuration
+OIDCProviderMetadataURL $cilogon_issuer/.well-known/openid-configuration
 OIDCRemoteUserClaim sub
 OIDCClientID $cilogon_client_id
 OIDCClientSecret $cilogon_client_secret
