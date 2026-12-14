@@ -54,6 +54,17 @@ use Cake\ORM\Entity;
  *   record when it has none, as the 7.0.0 edit page converted it.
  * - LDAP configurations and their search attributes have no Registry 5
  *   table. They are counted, so a client that uses one can be refused.
+ * - A client under a Named configuration loses its own claims, scopes,
+ *   authorization and access token settings and DynamoDB copy, the records
+ *   Registry 5 deletes when a Named configuration is applied. Release 7.0.0
+ *   left some of them behind; carried over, they would come back into force
+ *   if the Named configuration were removed.
+ * - A public client loses its claims and its authorization and access token
+ *   settings. They travel only in the cfg, which OA4MP refuses on a public
+ *   client, so they never reached the server.
+ *
+ * What a client loses is listed in the plan under 'dropped', with the reason
+ * under 'droppedBecause', so the dry run can show it.
  *
  * The plan also gives each Admin client and client as an unsaved entity
  * graph carrying the Registry 4 ids, the shape EntityAdapter takes, so the
@@ -80,6 +91,34 @@ class Translator
     'partition_key_claim_name' => 'partition_key_claim_name',
     'sort_key' => 'sort_key',
     'sort_key_template' => 'sort_key_template',
+  ];
+
+  /**
+   * The plan keys of a client that hold a list of records; the others hold
+   * one record or null.
+   */
+  private const LIST_KEYS = ['claims', 'scopes'];
+
+  /**
+   * What a client under a Named configuration loses, the records Registry 5
+   * deletes when one is applied: plan key => how the dry run names it.
+   */
+  private const NAMED_CONFIG_DROPS = [
+    'claims' => 'claim(s)',
+    'scopes' => 'scope(s)',
+    'authorization' => 'authorization settings',
+    'accessToken' => 'access token setting',
+    'dynamoConfig' => 'DynamoDB configuration',
+  ];
+
+  /**
+   * What a public client loses, the records that travel only in the cfg:
+   * plan key => how the dry run names it.
+   */
+  private const PUBLIC_CLIENT_DROPS = [
+    'claims' => 'claim(s)',
+    'authorization' => 'authorization settings',
+    'accessToken' => 'access token setting',
   ];
 
   /**
@@ -369,7 +408,7 @@ class Translator
       ];
     }
 
-    return [
+    $plan = [
       'r4Id' => $client['id'],
       'namedConfigR4Id' => $client['named_config_id'],
       'fields' => [
@@ -399,6 +438,47 @@ class Translator
       'ldapConfigCount' => count($children['ldap']),
       'claims' => $claims,
     ];
+
+    if ($client['named_config_id'] !== null) {
+      return self::drop(plan: $plan, drops: self::NAMED_CONFIG_DROPS, because: 'it uses a Named configuration');
+    }
+
+    if (!empty($client['public_client'])) {
+      return self::drop(plan: $plan, drops: self::PUBLIC_CLIENT_DROPS, because: 'it is a public client');
+    }
+
+    return $plan + ['dropped' => [], 'droppedBecause' => null];
+  }
+
+  /**
+   * Leave records out of a client plan, and list what was left out.
+   *
+   * @param array<string, mixed>  $plan    A client plan
+   * @param array<string, string> $drops   Plan key => how the dry run names it
+   * @param string                $because Why, for the dry run
+   * @return array<string, mixed>
+   */
+  private static function drop(array $plan, array $drops, string $because): array
+  {
+    $dropped = [];
+
+    foreach ($drops as $key => $label) {
+      $many = in_array($key, self::LIST_KEYS, true);
+
+      if ($many && !empty($plan[$key])) {
+        $dropped[] = count($plan[$key]) . ' ' . $label;
+      } elseif (!$many && $plan[$key] !== null) {
+        $dropped[] = 'its ' . $label;
+      }
+
+      $plan[$key] = $many ? [] : null;
+    }
+
+    if (array_key_exists('dynamoConfig', $drops)) {
+      $plan['dynamoConfigCount'] = 0;
+    }
+
+    return $plan + ['dropped' => $dropped, 'droppedBecause' => $because];
   }
 
   /**
