@@ -327,9 +327,11 @@ INSERT INTO cm_oa4mp_client_co_email_addresses (id, client_id, admin_id, mail, c
 VALUES (4, 3, NULL, 'named-owner@example.org', now(), now());
 
 -- What the client held before the Named configuration was applied, which
--- 7.0.0 left behind. The import leaves it out, as Registry 5's own apply
--- step deletes it. The claim takes the name the DynamoDB claims script
--- keeps for the key claim, which only a carried claim is refused for.
+-- 7.0.0 left behind. The import leaves out the scope, authorization and
+-- claim, which the Named configuration replaces, and carries the access
+-- token setting, which OA4MP still applies: the client gets JWT access
+-- tokens. The claim takes the name the DynamoDB claims script keeps for the
+-- key claim, which only a carried claim is refused for.
 INSERT INTO cm_oa4mp_client_co_scopes (id, client_id, named_config_id, scope, created, modified)
 VALUES (10, 3, NULL, 'profile', now(), now());
 

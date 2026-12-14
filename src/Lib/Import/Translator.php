@@ -55,10 +55,13 @@ use Cake\ORM\Entity;
  * - LDAP configurations and their search attributes have no Registry 5
  *   table. They are counted, so a client that uses one can be refused.
  * - A client under a Named configuration loses its own claims, scopes,
- *   authorization and access token settings and DynamoDB copy, the records
- *   Registry 5 deletes when a Named configuration is applied. Release 7.0.0
- *   left some of them behind; carried over, they would come back into force
- *   if the Named configuration were removed.
+ *   authorization settings and DynamoDB copy. The Named configuration
+ *   replaces them in the cfg sent to OA4MP, so they have no effect, and
+ *   Registry 5 deletes them when a Named configuration is applied. Release
+ *   7.0.0 left some of them behind; carried over, they would come back into
+ *   force if the Named configuration were removed. Its access token setting
+ *   is carried: the cfg sends it next to the Named configuration's, so a
+ *   client with JWT access tokens keeps them.
  * - A public client loses its claims and its authorization and access token
  *   settings. They travel only in the cfg, which OA4MP refuses on a public
  *   client, so they never reached the server.
@@ -100,14 +103,13 @@ class Translator
   private const LIST_KEYS = ['claims', 'scopes'];
 
   /**
-   * What a client under a Named configuration loses, the records Registry 5
-   * deletes when one is applied: plan key => how the dry run names it.
+   * What a client under a Named configuration loses, the records the Named
+   * configuration replaces in the cfg: plan key => how the dry run names it.
    */
   private const NAMED_CONFIG_DROPS = [
     'claims' => 'claim(s)',
     'scopes' => 'scope(s)',
     'authorization' => 'authorization settings',
-    'accessToken' => 'access token setting',
     'dynamoConfig' => 'DynamoDB configuration',
   ];
 

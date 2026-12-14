@@ -627,17 +627,22 @@ class ImportCommandTest extends TestCase
 
   /**
    * A client under a Named configuration loses its own claims, scopes,
-   * authorization and access token settings and DynamoDB copy, and a public
-   * client its claims and authorization and access token settings. The dry
-   * run lists what each loses; a client that loses nothing gets no line.
-   * Neither leftover claim is checked, so the Named configuration client's
-   * claim named for the DynamoDB key claim refuses nothing.
+   * authorization settings and DynamoDB copy, and a public client its claims
+   * and authorization and access token settings. The dry run lists what each
+   * loses; a client that loses nothing gets no line. Neither leftover claim
+   * is checked, so the Named configuration client's claim named for the
+   * DynamoDB key claim refuses nothing. The Named configuration client keeps
+   * its JWT access token setting, which OA4MP holds next to the Named
+   * configuration's cfg.
    *
    * @return void
    */
   public function testTheImportLeavesOutWhatRegistry5WouldNotKeepAndTheDryRunListsIt(): void
   {
-    $answers = array_values($this->inSyncAnswers());
+    $byClient = $this->inSyncAnswers();
+    $namedOnOa4mp = json_decode($byClient[3]['body'], true);
+    $this->assertSame('access', $namedOnOa4mp['cfg']['tokens']['access']['type'], 'OA4MP issues it JWT access tokens');
+    $answers = array_values($byClient);
 
     $this->answer(...$answers);
     $this->runCommand('oa4mp_client import');
@@ -645,8 +650,9 @@ class ImportCommandTest extends TestCase
     $this->assertExitCode(Command::CODE_SUCCESS, $this->allOutput());
     $this->assertOutputContains(
       'Not carried, because it uses a Named configuration: 1 claim(s), 1 scope(s), its authorization settings,'
-      . ' its access token setting, its DynamoDB configuration'
+      . ' its DynamoDB configuration'
     );
+    $this->assertStringNotContainsString('settings, its access token setting, its DynamoDB', $this->allOutput());
     $this->assertOutputContains(
       'Not carried, because it is a public client: 1 claim(s), its authorization settings, its access token setting'
     );
@@ -662,7 +668,7 @@ class ImportCommandTest extends TestCase
     $this->assertSame([], $named->oa4mp_claims);
     $this->assertSame([], $named->oa4mp_scopes);
     $this->assertNull($named->oa4mp_authorization);
-    $this->assertNull($named->oa4mp_access_token);
+    $this->assertTrue($named->oa4mp_access_token->is_jwt, 'the JWT access token setting is carried');
     $this->assertNull($named->oa4mp_dynamo_config);
     $this->assertSame(7200, $named->oa4mp_refresh_token->token_lifetime, 'a record Named configurations keep');
 
