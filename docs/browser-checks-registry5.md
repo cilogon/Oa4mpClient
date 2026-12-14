@@ -21,9 +21,9 @@ commit. A first run on 2026-11-21 used plugin commit `4e2f3fa`, from before
 the pull request stack was rebased and simplified; since then the role
 resolver gained its per-request cache and `isMemberOfAny`, saves moved to the
 shared step in `ServerWriteTrait`, and the Claims tab setup changed. This run
-repeated every scenario against the merged code and every outcome matched the
-first run. Screenshots were kept outside every repository; none was taken of
-an Admin client or DynamoDB configuration page.
+(cilogon/Oa4mpClient#97) repeated every scenario against the merged code and
+every outcome matched the first run. Screenshots were kept outside every
+repository; none was taken of an Admin client or DynamoDB configuration page.
 
 ### Roles
 
