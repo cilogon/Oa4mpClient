@@ -52,6 +52,8 @@ use Oa4mpClient\Lib\Oa4mp\TransportSeam;
 use Oa4mpClient\Oa4mpClientPlugin;
 use Oa4mpClient\Test\TestCase\Support\RegistryRecordsTrait;
 use Oa4mpClient\Test\Unit\Oa4mp\FakeTransport;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -621,6 +623,231 @@ class ImportCommandTest extends TestCase
       $this->assertArrayNotHasKey('body', $request);
       $this->assertSame('latest', $request['uri']['query']['api_version']);
     }
+  }
+
+  /**
+   * A client under a Named configuration loses its own claims, scopes,
+   * authorization settings and DynamoDB copy, and a public client its claims
+   * and authorization and access token settings. The dry run lists what each
+   * loses; a client that loses nothing gets no line. Neither leftover claim
+   * is checked, so the Named configuration client's claim named for the
+   * DynamoDB key claim refuses nothing. The Named configuration client keeps
+   * its JWT access token setting, which OA4MP holds next to the Named
+   * configuration's cfg.
+   *
+   * @return void
+   */
+  public function testTheImportLeavesOutWhatRegistry5WouldNotKeepAndTheDryRunListsIt(): void
+  {
+    $byClient = $this->inSyncAnswers();
+    $namedOnOa4mp = json_decode($byClient[3]['body'], true);
+    $this->assertSame('access', $namedOnOa4mp['cfg']['tokens']['access']['type'], 'OA4MP issues it JWT access tokens');
+    $answers = array_values($byClient);
+
+    $this->answer(...$answers);
+    $this->runCommand('oa4mp_client import');
+
+    $this->assertExitCode(Command::CODE_SUCCESS, $this->allOutput());
+    $this->assertOutputContains(
+      'Not carried, because it uses a Named configuration: 1 claim(s), 1 scope(s), its authorization settings,'
+      . ' its DynamoDB configuration'
+    );
+    $this->assertStringNotContainsString('settings, its access token setting, its DynamoDB', $this->allOutput());
+    $this->assertOutputContains(
+      'Not carried, because it is a public client: 1 claim(s), its authorization settings, its access token setting'
+    );
+    $this->assertSame(2, substr_count($this->allOutput(), 'Not carried'), 'the full client loses nothing');
+
+    $this->answer(...$answers, ...$answers);
+    $this->runCommand('oa4mp_client import --execute');
+    $this->assertExitCode(Command::CODE_SUCCESS, $this->allOutput());
+
+    $clients = $this->importedClients();
+
+    $named = $clients['Registry 4 named client'];
+    $this->assertSame([], $named->oa4mp_claims);
+    $this->assertSame([], $named->oa4mp_scopes);
+    $this->assertNull($named->oa4mp_authorization);
+    $this->assertTrue($named->oa4mp_access_token->is_jwt, 'the JWT access token setting is carried');
+    $this->assertNull($named->oa4mp_dynamo_config);
+    $this->assertSame(7200, $named->oa4mp_refresh_token->token_lifetime, 'a record Named configurations keep');
+
+    $public = $clients['Registry 4 public client'];
+    $this->assertSame([], $public->oa4mp_claims);
+    $this->assertNull($public->oa4mp_authorization);
+    $this->assertNull($public->oa4mp_access_token);
+    $this->assertSame(['openid'], array_map(fn($s) => $s->scope, $public->oa4mp_scopes));
+    $this->assertSame('https://public.example.org/callback', $public->oa4mp_callbacks[0]->url);
+
+    $full = $clients['Registry 4 full client'];
+    $this->assertCount(3, $full->oa4mp_claims);
+    $this->assertNotNull($full->oa4mp_authorization);
+  }
+
+  /**
+   * A carried claim named cilogon_ followed by the client's DynamoDB key
+   * claim is refused, as the Claims tab refuses it.
+   *
+   * @return void
+   */
+  public function testAClaimNamedForTheDynamoKeyClaimIsRefused(): void
+  {
+    $answers = $this->inSyncAnswers();
+    $this->loadRegistry4(sql: "
+      INSERT INTO cm_oa4mp_client_claims (id, client_id, claim_name, source_model, source_model_claim_value_field)
+      VALUES (20, 1, 'cilogon_sub', 'Identifier', 'identifier');
+    ");
+
+    $this->answer($answers[2], $answers[3]);
+    $this->runCommand('oa4mp_client import');
+
+    $this->assertExitCode(Command::CODE_ERROR);
+    $this->assertErrorContains('REFUSED: OIDC client "Registry 4 full client"');
+    $this->assertErrorContains(
+      'its claim "cilogon_sub" has the name the DynamoDB claims script keeps for the key claim; rename the claim'
+      . ' in Registry 4'
+    );
+    $this->assertSame(1, substr_count(implode("\n", $this->_err->messages()), 'REFUSED'));
+    $this->assertCount(2, $this->transport->requests, 'a refused client is not read from OA4MP');
+  }
+
+  /**
+   * A Callback URL listed twice on one client is refused by the dry run,
+   * rather than failing the real run when Registry 5's rule rejects it.
+   *
+   * @return void
+   */
+  public function testARepeatedCallbackUrlIsRefusedByTheDryRun(): void
+  {
+    $answers = $this->inSyncAnswers();
+    $this->loadRegistry4(sql: "
+      INSERT INTO cm_oa4mp_client_co_callbacks (id, client_id, url)
+      VALUES (20, 1, 'https://full.example.org/callback'), (21, 1, 'https://full.example.org/callback');
+    ");
+
+    $this->answer($answers[2], $answers[3]);
+    $this->runCommand('oa4mp_client import');
+
+    $this->assertExitCode(Command::CODE_ERROR);
+    $this->assertErrorContains('REFUSED: OIDC client "Registry 4 full client"');
+    $this->assertErrorContains(
+      'it lists the Callback URL https://full.example.org/callback more than once, and Registry 5 allows each once'
+    );
+    $this->assertSame(1, substr_count(implode("\n", $this->_err->messages()), 'Callback URL'), 'named once');
+  }
+
+  /**
+   * Each refusal that has no test of its own: the record is refused with
+   * the reason named, only the clients nobody refused are read from OA4MP,
+   * and nothing is stored.
+   *
+   * @param string          $sql     Changes to the Registry 4 sample; {{OTHER_GROUP_ID}} is a group of another CO
+   * @param string          $refused The refused record, as the command names it
+   * @param string          $reason  The reason, with the same placeholders
+   * @param array<int, int> $reads   The Registry 4 ids of the clients read from OA4MP, in order
+   * @return void
+   */
+  #[DataProvider('refusalProvider')]
+  public function testEachRefusalNamesTheRecordAndItsReason(
+    string $sql,
+    string $refused,
+    string $reason,
+    array $reads
+  ): void {
+    $answers = $this->inSyncAnswers();
+    $placeholders = $this->placeholders() + [
+      '{{OTHER_GROUP_ID}}' => (string)$this->createGroup(coId: $this->createCo(), name: 'Another CO'),
+    ];
+    $this->loadRegistry4(sql: strtr($sql, $placeholders));
+    $before = $this->rowCounts();
+
+    $this->answer(...array_map(fn(int $id): array => $answers[$id], $reads));
+    $this->runCommand('oa4mp_client import --execute');
+
+    $this->assertExitCode(Command::CODE_ERROR);
+    $this->assertErrorContains('REFUSED: ' . strtr($refused, $placeholders) . ': ' . strtr($reason, $placeholders));
+    $this->assertErrorContains('Nothing was imported');
+    $this->assertCount(count($reads), $this->transport->requests);
+    $this->assertSame($before, $this->rowCounts());
+  }
+
+  /**
+   * The refusals testEachRefusalNamesTheRecordAndItsReason() runs.
+   *
+   * @return array<string, array{0: string, 1: string, 2: string, 3: array<int, int>}>
+   */
+  public static function refusalProvider(): array
+  {
+    $admin = 'Admin client "Registry 4 sample admin client" (Registry 4 id 1, CO {{CO_ID}})';
+
+    return [
+      'a CO missing in Registry 5' => [
+        'UPDATE cm_oa4mp_client_co_admin_clients SET co_id = 2147483000;',
+        'Admin client "Registry 4 sample admin client" (Registry 4 id 1, CO 2147483000)',
+        'its CO 2147483000 is not in Registry 5',
+        [],
+      ],
+      'a manager group of another CO' => [
+        'UPDATE cm_oa4mp_client_co_admin_clients SET manage_co_group_id = {{OTHER_GROUP_ID}};',
+        $admin,
+        'its manager group (group id {{OTHER_GROUP_ID}}) is not a group of CO {{CO_ID}} in Registry 5',
+        [1, 2, 3],
+      ],
+      'an authorization group of another CO' => [
+        'UPDATE cm_oa4mp_client_authorizations SET authz_co_group_id = {{OTHER_GROUP_ID}} WHERE id = 1;',
+        'OIDC client "Registry 4 full client" (OA4MP client ID cilogon:/client_id/r4-{{RUN}}-1, Registry 4 id 1)',
+        'its authorization group (group id {{OTHER_GROUP_ID}}) is not a group of CO {{CO_ID}} in Registry 5',
+        [2, 3],
+      ],
+      'two DynamoDB Default configurations' => [
+        "INSERT INTO cm_oa4mp_client_dynamo_configs (id, client_id, admin_id, aws_region, table_name)
+         VALUES (20, NULL, 1, 'us-west-2', 'second-default');",
+        $admin,
+        'it has 2 DynamoDB Default configurations; Registry 5 keeps one',
+        [1, 2, 3],
+      ],
+      'a Named configuration of another Admin client' => [
+        "INSERT INTO cm_oa4mp_client_co_admin_clients (id, co_id, serverurl, name, admin_identifier)
+         VALUES (2, {{CO_ID}}, 'https://oa4mp.example.org/oauth2/oidc-cm', 'Another admin client',
+           'admin:r4-other-{{RUN}}');
+         INSERT INTO cm_oa4mp_client_co_named_configs (id, admin_id, config_name, config)
+         VALUES (2, 2, 'other-named', '{}');
+         UPDATE cm_oa4mp_client_co_oidc_clients SET named_config_id = 2 WHERE id = 3;",
+        'OIDC client "Registry 4 named client" (OA4MP client ID cilogon:/client_id/r4-{{RUN}}-3, Registry 4 id 3)',
+        'it uses Named configuration 2, which its Admin client does not have',
+        [1, 2],
+      ],
+      'a client with no OA4MP client ID' => [
+        'UPDATE cm_oa4mp_client_co_oidc_clients SET oa4mp_identifier = NULL WHERE id = 2;',
+        'OIDC client "Registry 4 public client" (OA4MP client ID none, Registry 4 id 2)',
+        'it has no OA4MP client ID',
+        [1, 3],
+      ],
+    ];
+  }
+
+  /**
+   * A failure whose message carries a credential prints it masked.
+   *
+   * @return void
+   */
+  public function testAFailureMessageCarryingACredentialIsPrintedMasked(): void
+  {
+    $secret = 'placeholder-r4-admin-secret-' . $this->run;
+    $this->getTableLocator()->get('Oa4mpClient.Oa4mpCallbacks')->getEventManager()->on(
+      'Model.beforeSave',
+      function () use ($secret): void {
+        throw new RuntimeException('could not save, connection string had ' . $secret);
+      }
+    );
+
+    $this->answer(...array_values($this->inSyncAnswers()));
+    $this->runCommand('oa4mp_client import --execute');
+
+    $this->assertExitCode(Command::CODE_ERROR);
+    $this->assertErrorContains('The import failed and was rolled back; nothing was imported');
+    $this->assertErrorContains('connection string had ********');
+    $this->assertStringNotContainsString($secret, $this->allOutput());
   }
 
   /**

@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace Oa4mpClient\Lib\Import;
 
-use Cake\Datasource\EntityInterface;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Oa4mpClient\Lib\Oa4mp\CfgContract;
 use Oa4mpClient\Lib\Oa4mp\ClaimSources;
@@ -54,6 +53,9 @@ use Throwable;
  * - uses LDAP claim sourcing, which Registry 5 does not offer;
  * - has a claim whose source Registry 5 cannot supply, or whose type
  *   constraint names a type its CO does not have in Registry 5;
+ * - has a claim named cilogon_ followed by its DynamoDB key claim, the name
+ *   the DynamoDB claims script keeps for itself (cilogon/Oa4mpClient#67);
+ * - lists the same Callback URL twice, which Registry 5 does not allow;
  * - points at a CO or group Registry 5 does not have (Transmogrify keeps CO
  *   and group ids, so the same id must name a group of the same CO);
  * - is already in Registry 5, which is how a second run looks;
@@ -245,14 +247,18 @@ class Refusals
     }
 
     $namedIds = array_map(fn(array $named): int => $named['r4Id'], $admin['namedConfigs']);
-    $adminEntity = null;
+    $adminEntity = Translator::adminClientEntity(plan: $admin);
     $adminShape = null;
 
     foreach ($admin['clients'] as $client) {
-      if ($this->checkClient(client: $client, coId: $coId, namedIds: $namedIds)) {
-        $adminEntity ??= Translator::adminClientEntity(plan: $admin);
+      $data = EntityAdapter::clientData(
+        client: Translator::clientEntity(client: $client, adminR4Id: $admin['r4Id']),
+        adminClient: $adminEntity
+      );
+
+      if ($this->checkClient(client: $client, data: $data, coId: $coId, namedIds: $namedIds)) {
         $adminShape ??= EntityAdapter::adminClient(adminClient: $adminEntity, withSecret: true);
-        $this->checkServer(client: $client, admin: $admin, adminEntity: $adminEntity, adminShape: $adminShape);
+        $this->checkServer(client: $client, data: $data, adminShape: $adminShape);
       }
     }
   }
@@ -261,12 +267,13 @@ class Refusals
    * The checks on one client that need no OA4MP call.
    *
    * @param array<string, mixed> $client   A client plan
+   * @param array<string, mixed> $data     The client as EntityAdapter::clientData() gives it
    * @param int                  $coId     Its CO
    * @param array<int, int>      $namedIds The Registry 4 ids of its Admin client's Named configurations
    * @return bool True when none of them refused the client, so it is worth
    *              reading from OA4MP
    */
-  private function checkClient(array $client, int $coId, array $namedIds): bool
+  private function checkClient(array $client, array $data, int $coId, array $namedIds): bool
   {
     $subject = self::clientSubject(client: $client);
     $before = count($this->refusals);
@@ -306,8 +313,20 @@ class Refusals
       }
     }
 
+    $reserved = ClientState::reservedClaimName(data: $data);
+
     foreach ($client['claims'] as $claim) {
-      $this->checkClaim(subject: $subject, claim: $claim, coId: $coId);
+      $this->checkClaim(subject: $subject, claim: $claim, coId: $coId, reserved: $reserved);
+    }
+
+    $urls = array_map(fn(array $callback): string => (string)$callback['fields']['url'], $client['callbacks']);
+
+    foreach (array_unique(array_diff_assoc($urls, array_unique($urls))) as $url) {
+      $this->refuse(
+        subject: $subject,
+        reason: 'it lists the Callback URL ' . $url . ' more than once, and Registry 5 allows each once; remove'
+          . ' the repeat in Registry 4'
+      );
     }
 
     $identifier = $client['fields']['oa4mp_identifier'];
@@ -327,17 +346,27 @@ class Refusals
   }
 
   /**
-   * The checks on one claim: its source, and the types its constraints name.
+   * The checks on one claim: its name, its source, and the types its
+   * constraints name.
    *
-   * @param string               $subject The client, named
-   * @param array<string, mixed> $claim   A claim record
-   * @param int                  $coId    The client's CO
+   * @param string               $subject  The client, named
+   * @param array<string, mixed> $claim    A claim record
+   * @param int                  $coId     The client's CO
+   * @param string|null          $reserved The claim name the client's DynamoDB key claim keeps, if any
    * @return void
    */
-  private function checkClaim(string $subject, array $claim, int $coId): void
+  private function checkClaim(string $subject, array $claim, int $coId, ?string $reserved): void
   {
     $source = (string)($claim['fields']['source_model'] ?? '');
     $name = (string)($claim['fields']['claim_name'] ?? '');
+
+    if ($reserved !== null && $name === $reserved) {
+      $this->refuse(
+        subject: $subject,
+        reason: 'its claim "' . $name . '" has the name the DynamoDB claims script keeps for the key claim;'
+          . ' rename the claim in Registry 4'
+      );
+    }
 
     if (!$this->sources->offers(source: $source)) {
       $this->refuse(
@@ -377,19 +406,15 @@ class Refusals
    * stored: refuse a cfg in an older format, a client out of sync, and a
    * check that could not run.
    *
-   * @param array<string, mixed> $client      A client plan
-   * @param array<string, mixed> $admin       Its Admin client plan
-   * @param EntityInterface      $adminEntity Its Admin client, as Translator::adminClientEntity() gives it
-   * @param array<string, mixed> $adminShape  The same, as EntityAdapter::adminClient() gives it with its secret
+   * @param array<string, mixed> $client     A client plan
+   * @param array<string, mixed> $data       The client as EntityAdapter::clientData() gives it
+   * @param array<string, mixed> $adminShape Its Admin client, as EntityAdapter::adminClient() gives it with its
+   *                                         secret
    * @return void
    */
-  private function checkServer(array $client, array $admin, EntityInterface $adminEntity, array $adminShape): void
+  private function checkServer(array $client, array $data, array $adminShape): void
   {
     $subject = self::clientSubject(client: $client);
-    $data = EntityAdapter::clientData(
-      client: Translator::clientEntity(client: $client, adminR4Id: $admin['r4Id']),
-      adminClient: $adminEntity
-    );
 
     try {
       $request = ServerClient::buildRequest(

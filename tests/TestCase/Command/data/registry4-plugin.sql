@@ -298,6 +298,19 @@ VALUES (6, 2, NULL, 'openid', now(), now());
 INSERT INTO cm_oa4mp_client_co_email_addresses (id, client_id, admin_id, mail, created, modified)
 VALUES (3, 2, NULL, 'public-owner@example.org', now(), now());
 
+-- Settings that travel only in the cfg, which OA4MP refuses on a public
+-- client; 7.0.0 kept them. The import leaves them out.
+INSERT INTO cm_oa4mp_client_access_tokens (id, client_id, is_jwt, created, modified)
+VALUES (11, 2, false, now(), now());
+
+INSERT INTO cm_oa4mp_client_authorizations (id, client_id, authz_co_group_id, require_active, created, modified)
+VALUES (11, 2, NULL, true, now(), now());
+
+INSERT INTO cm_oa4mp_client_claims
+  (id, client_id, claim_name, source_model, source_model_claim_value_field, claim_value_selection,
+   claim_value_json_format, created, modified)
+VALUES (11, 2, 'email', 'EmailAddress', 'mail', 'first', 'string', now(), now());
+
 -- Client 3: uses the Named configuration, and still carries the deprecated
 -- refresh token lifetime with no refresh token record.
 INSERT INTO cm_oa4mp_client_co_oidc_clients
@@ -312,6 +325,29 @@ VALUES (4, 3, 'https://named.example.org/callback', now(), now());
 
 INSERT INTO cm_oa4mp_client_co_email_addresses (id, client_id, admin_id, mail, created, modified)
 VALUES (4, 3, NULL, 'named-owner@example.org', now(), now());
+
+-- What the client held before the Named configuration was applied, which
+-- 7.0.0 left behind. The import leaves out the scope, authorization and
+-- claim, which the Named configuration replaces, and carries the access
+-- token setting, which OA4MP still applies: the client gets JWT access
+-- tokens. The claim takes the name the DynamoDB claims script keeps for the
+-- key claim, which only a carried claim is refused for.
+INSERT INTO cm_oa4mp_client_co_scopes (id, client_id, named_config_id, scope, created, modified)
+VALUES (10, 3, NULL, 'profile', now(), now());
+
+INSERT INTO cm_oa4mp_client_access_tokens (id, client_id, is_jwt, created, modified)
+VALUES (10, 3, true, now(), now());
+
+INSERT INTO cm_oa4mp_client_authorizations (id, client_id, authz_co_group_id, require_active, created, modified)
+VALUES (10, 3, {{AUTHZ_GROUP_ID}}, true, now(), now());
+
+INSERT INTO cm_oa4mp_client_claims
+  (id, client_id, claim_name, source_model, source_model_claim_value_field, claim_value_selection,
+   claim_value_json_format, created, modified)
+VALUES (10, 3, 'cilogon_sub', 'Identifier', 'identifier', 'first', 'string', now(), now());
+
+INSERT INTO cm_oa4mp_client_claim_constraints (id, claim_id, constraint_field, constraint_value, created, modified)
+VALUES (10, 10, 'type', 'network', now(), now());
 
 INSERT INTO cm_oa4mp_client_dynamo_configs
   (id, client_id, admin_id, aws_region, aws_access_key_id, aws_secret_access_key, table_name,

@@ -62,6 +62,10 @@ use Throwable;
  * the database and from OA4MP and runs Sync verification; unless every
  * client is in sync, the transaction is rolled back.
  *
+ * A client under a Named configuration, and a public client, lose the
+ * records Registry 5 would not keep for them (see Translator); the dry run
+ * lists them under the client.
+ *
  * Credentials (the Admin client secret, the AWS keys) are carried into the
  * new rows and never printed.
  */
@@ -232,6 +236,14 @@ class ImportCommand extends Command
 
       foreach ($admin['clients'] as $client) {
         $this->say(io: $io, line: '    ' . Refusals::clientSubject(client: $client));
+
+        if (!empty($client['dropped'])) {
+          $this->say(
+            io: $io,
+            line: '      Not carried, because ' . $client['droppedBecause'] . ': ' . implode(', ', $client['dropped'])
+          );
+        }
+
         $clientCount++;
       }
     }
