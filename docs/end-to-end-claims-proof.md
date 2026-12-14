@@ -5,7 +5,8 @@ configured for it and honors both login gates. This is unit U22 of the
 Registry 5 port plan (requirements R12 and R32). The plugin's own tests run
 against a fake OA4MP; this record covers the parts only a live run can show:
 OA4MP accepting the cfg the plugin writes, DynamoProvisioner writing the
-record the claims script reads, and the claims script applying the gates.
+record the claims script reads, and the claims script applying the gates
+(cilogon/Oa4mpClient#101).
 
 ## Run
 
