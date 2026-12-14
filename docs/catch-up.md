@@ -12,11 +12,15 @@ It is level with `main` when every change has a row and no row is pending.
 
 It lists every commit on `main`'s first-parent history after 7.0.0 (each pull
 request's merge commit, and any commit pushed to `main` directly) and fails
-when one has no row, when a row is pending or has any other status than the
-three below, when a row cites the wrong pull request or gives no Registry 5
-change or reason, or when a row names no such change. It names separately
-every change that touched `cfg_contract.json`, which both editions share: the
-same change, with the same `contract_version`, belongs here too.
+when one has no row or more than one, when a row is pending or has any other
+status than the three below, when a row cites the wrong pull request or gives
+no Registry 5 change or reason, or when a row names no such change. The
+maintainer confirmed on 2026-12-14 that the release gate keeps all of these
+refusals, including the four the port plan did not list (a duplicate row, a
+wrongly cited pull request, a row with no change or reason, a row naming no
+change on `main`). It names separately every change that touched
+`cfg_contract.json`, which both editions share: the same change, with the same
+`contract_version`, belongs here too.
 
 The check must pass before the subscriber first sees this edition and before
 any Registry 5 release is tagged (see `docs/release-checklist-registry5.md`).
