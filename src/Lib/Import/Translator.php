@@ -61,7 +61,7 @@ use Cake\ORM\Entity;
  *   7.0.0 left some of them behind; carried over, they would come back into
  *   force if the Named configuration were removed. Its access token setting
  *   is carried: the cfg sends it next to the Named configuration's, so a
- *   client with JWT access tokens keeps them.
+ *   client with JWT access tokens keeps them (cilogon/Oa4mpClient#98).
  * - A public client loses its claims and its authorization and access token
  *   settings. They travel only in the cfg, which OA4MP refuses on a public
  *   client, so they never reached the server.
