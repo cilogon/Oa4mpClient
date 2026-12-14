@@ -191,8 +191,10 @@ class Oa4mpClientTabsTest extends TestCase
 
   /**
    * Changing the scopes sends the new scope set to OA4MP and only then
-   * changes the stored rows, keeping the rows of scopes left chosen. A
-   * client with no Callback is then taken to add one, as in 7.0.0. When
+   * changes the stored rows, keeping the rows of scopes left chosen. The
+   * page offers each scope as a checkbox, as in 7.0.0, with openid checked
+   * and disabled. A client with no Callback is then taken to add one, as in
+   * 7.0.0. When
    * OA4MP refuses, or the post names a scope the page does not offer,
    * nothing is stored.
    *
@@ -206,7 +208,15 @@ class Oa4mpClientTabsTest extends TestCase
     $this->answer($this->inSyncRead(id: $id));
     $this->getPage($this->tab('oa4mp-oidc-client-scopes', $id));
     $this->assertResponseOk($this->flashText());
-    $this->assertResponseContains('org.cilogon.userinfo');
+    $this->assertResponseContains(
+      '<input type="checkbox" name="scopes[]" value="openid" checked="checked" disabled="disabled"'
+    );
+
+    foreach (['profile', 'email', 'org.cilogon.userinfo'] as $scope) {
+      $this->assertResponseContains("<input type=\"checkbox\" name=\"scopes[]\" value=\"$scope\" id=");
+    }
+
+    $this->assertResponseNotContains('<select name="scopes[]"');
 
     $this->answer($this->inSyncRead(id: $id), FakeTransport::answer(status: 200, body: '{}'));
     $this->postTab('oa4mp-oidc-client-scopes', $id, ['scopes' => ['profile', 'email']]);
@@ -583,6 +593,7 @@ class Oa4mpClientTabsTest extends TestCase
     $this->getPage($this->tab('oa4mp-oidc-client-scopes', $public));
     $this->assertResponseOk($this->flashText());
     $this->assertResponseContains('Public clients may only use the openid scope');
+    $this->assertResponseContains('value="profile" disabled="disabled"');
 
     $this->answer();
     $this->postTab('oa4mp-oidc-client-scopes', $public, ['scopes' => ['profile']]);
