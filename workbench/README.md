@@ -167,11 +167,11 @@ request or issue.
    ```
 
 `WORKBENCH_CILOGON_ISSUER` defaults to `https://cilogon.org`; set it to the
-tier the client is registered on (cilogon/Oa4mpClient#99). Set the variables on the same line as the
-command, as shown, or `export` them first: a plain assignment on a line of its
-own is not passed to the script. `seed` makes your subject a platform
-administrator on the allowlist. `smoke` then checks that logins on 8443 are
-sent to the configured tier.
+tier the client is registered on (cilogon/Oa4mpClient#99). Set the variables
+on the same line as the command, as shown, or `export` them first: a plain
+assignment on a line of its own is not passed to the script. `seed` makes your
+subject a platform administrator on the allowlist. `smoke` then checks that
+logins on 8443 are sent to the configured tier.
 
 ## Keeping secrets out of the repository
 
