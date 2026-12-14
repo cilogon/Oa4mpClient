@@ -108,6 +108,10 @@ protocol error, as the Authorization tab describes.
   7.0.0's checkboxes; fixed by cilogon/Oa4mpClient#100.
 - The workbench could only send the maintainer login to production CILogon;
   `WORKBENCH_CILOGON_ISSUER` was added by cilogon/Oa4mpClient#99.
+- Deleting the test person afterwards failed in DynamoProvisioner `7f31c45`
+  with a `TypeError`, leaving the item in the table; a hard delete would
+  have written the item again. Both are fixed by `74bc2ac` on
+  cilogon/DynamoProvisioner#2, which then deleted the leftover item.
 - The Home URL field refuses `https://localhost:8443/`: CakePHP's `url` rule
   wants a top-level domain or an IP address. Release 7.0.0 used the same
   rule, so this is not a regression; `https://127.0.0.1:8443/` was used.
@@ -119,4 +123,5 @@ needs, on the development tier, an Admin client no other Registry uses and a
 DynamoDB table with a read-only and a read-write key. Keep every secret out
 of this repository, and take no screenshot of an Admin client or DynamoDB
 configuration page. When done, delete the OIDC client from its page (which
-deletes it on OA4MP) and the test person (which deletes its DynamoDB item).
+deletes it on OA4MP) and the test person (which deletes its DynamoDB item
+with DynamoProvisioner `74bc2ac` or later).
