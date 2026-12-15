@@ -29,17 +29,12 @@ declare(strict_types=1);
 
 // The scopes of an OIDC client. The scopes field is not a column: the
 // controller sets it from the client's stored scopes. openid is always on.
-// A public client's page is read-only.
+// A public client's page is read-only. The field is drawn as one checkbox
+// per scope by the scopeCheckboxes element, rendered inside the form.
 
 $fields = [
-  'scopes' => [
-    'fieldType' => 'select',
-    'fieldSelectOptions' => $vv_scope_options,
-    'fieldOptions' => [
-      'multiple' => true,
-      'empty' => false,
-      'required' => false,
-    ],
+  'HTML' => [
+    'html' => ['element' => 'Oa4mpClient.scopeCheckboxes'],
   ],
 ];
 
