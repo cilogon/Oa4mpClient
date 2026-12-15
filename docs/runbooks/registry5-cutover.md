@@ -5,7 +5,7 @@ plugin and DynamoProvisioner, to Registry 5. The unit of cutover is the whole
 deployment: Transmogrify copies an entire Registry 4 database at once and has
 no way to pick one CO.
 
-**Status: not yet rehearsed.** Steps marked *(rehearsal confirms)* rest on
+**Status: not yet rehearsed** (cilogon/Oa4mpClient#102). Steps marked *(rehearsal confirms)* rest on
 reading Registry's source, not on a run. The rehearsal record,
 `docs/runbooks/registry5-cutover-rehearsal.md`, will replace each mark with
 what the run showed.
