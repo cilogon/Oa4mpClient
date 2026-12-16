@@ -231,3 +231,24 @@ exposes a test that would pass a wrong implementation nobody has written yet,
 because the proof only ever runs against the one wrong implementation that
 actually existed. A structural check that locks a shape across many call sites
 depends on the second kind of scrutiny more than on the first.
+
+## Registry 5 port
+
+### Workbench
+The local COmanage Registry 5 service used to build and check the Registry 5
+edition of the plugin: an image built from CILogon's Registry branch, its own
+database, the plugin loaded from the working copy, and a browser an agent can
+drive. It has two logins, CILogon for the maintainer and a local test login
+for agents; the test login exists only in the Workbench's local configuration.
+
+### Parity check
+The comparison that defines what "ported" means: for a shared set of client
+settings, what the Registry 5 plugin would send to the OA4MP server must equal
+what the Registry 4 plugin sends. Parity is judged toward the server, not on
+screen, so pages may differ between the two plugins while the check passes.
+
+### Catch-up pass
+The periodic step that brings the Registry 5 plugin level with the Registry 4
+plugin, which keeps changing. Each change merged to the Registry 4 line since
+the last pass is recorded as ported, not applicable to Registry 5, or pending.
+A pass is complete when nothing is pending.
