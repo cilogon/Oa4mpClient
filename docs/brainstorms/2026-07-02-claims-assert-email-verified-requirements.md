@@ -2,12 +2,15 @@
 date: 2026-07-02
 topic: claims-assert-email-verified
 title: Assert Verified companion claim for EmailAddress on the CLAIMS tab
-status: not-started
+status: paused
 ---
 
 # Assert Verified companion claim for EmailAddress on the CLAIMS tab
 
-> **Status: not started.** Never built; kept for a possible later pickup.
+> **Status: paused, not merged.** Part of the plan was built on 2026-07-03 on
+> the unpushed branch `feat/claims-assert-email-verified` (the Claims tab
+> control and its behavior); the QDL change was not started. Kept for a
+> possible later pickup.
 
 ## Summary
 
