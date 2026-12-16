@@ -15,7 +15,7 @@ record the claims script reads, and the claims script applying the gates
 | Date | 2026-12-14 |
 | Plugin commit | `1036633` (`registry-5` after cilogon/Oa4mpClient#98), with the Scopes tab change of cilogon/Oa4mpClient#100 (template only) |
 | Registry core | 5.3.0, stock workbench image `oa4mp-workbench-registry:67f56edcc52d` (no core menu hook) |
-| DynamoProvisioner | `7f31c45`, the Registry 5 fixes of cilogon/DynamoProvisioner#2 (merge pending) |
+| DynamoProvisioner | `7f31c45`, the Registry 5 fixes of cilogon/DynamoProvisioner#2 (merged 2026-12-15 as `71a3283`, after the delete fix below) |
 | OA4MP | the CILogon development tier, `https://dev.cilogon.org`, through an Admin client used by no other Registry |
 | Claims QDL | `COmanageRegistry/default/dynamodb_claims.qdl` as deployed on the development tier that day |
 | DynamoDB | a table in `us-east-2` created for this proof, keyed on `PartitionKey` |

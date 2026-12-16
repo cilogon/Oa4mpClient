@@ -71,6 +71,11 @@ Marshalling produces, or Sync verification reports False drift.
 ### Claim
 A piece of identity information the OA4MP server releases in a token (for example email, groups, or ORCID), configured per OIDC client as a mapping from a Registry value to an output claim name. A Claim carries zero or more Claim constraints.
 
+### DynamoDB record
+The copy of one CO Person (identifiers, names, email addresses, roles, group memberships and status) that a provisioner keeps in the CO's DynamoDB table, and that the OA4MP server reads at login to build **Claims** and to decide **Require Active Status** and **Authorized User Group**.
+
+Logins see the record, not the Registry. A record left behind after its person is deleted keeps releasing Claims and passing both checks, so every kind of person delete must remove it, and only one Registry may write a given table at a time.
+
 ### Search attribute
 The deprecated predecessor of a Claim — an LDAP search-attribute definition that the plugin migrates into a Claim when the client's edit page loads, recording a back-pointer from the search attribute to the Claim it produced so the migration is not repeated.
 
