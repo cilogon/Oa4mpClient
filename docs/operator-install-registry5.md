@@ -6,6 +6,10 @@ and keeps the deployment safe to run. The people who then create and manage
 OIDC clients use
 [the Registry 5 user manual](oidc-client-plugin-manual-registry5.md).
 
+To move an existing Registry 4 deployment, with its clients, to Registry 5,
+follow [the cutover runbook](runbooks/registry5-cutover.md) instead of
+setting up Admin clients by hand.
+
 All host names, identifiers and keys below are placeholders. Replace
 `registry.example.org` with the deployment's host, and `<CO ID>` and
 `<Admin client ID>` with the numbers shown in the Registry's own addresses.
