@@ -3,12 +3,15 @@ title: "feat: Assert Verified companion claim for EmailAddress on the CLAIMS tab
 type: feat
 date: 2026-07-02
 origin: docs/brainstorms/2026-07-02-claims-assert-email-verified-requirements.md
-status: not-started
+status: paused
 ---
 
 # feat: Assert Verified companion claim for EmailAddress on the CLAIMS tab
 
-> **Status: not started.** Never built; kept for a possible later pickup.
+> **Status: paused, not merged.** U1 and U2 (the Claims tab control, its saving
+> and its behavior) were built on 2026-07-03 on the unpushed branch
+> `feat/claims-assert-email-verified`; U3 (emitting `email_verified` from the
+> QDL) was not started. Kept for a possible later pickup.
 
 ## Summary
 
